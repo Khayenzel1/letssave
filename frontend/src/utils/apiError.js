@@ -17,7 +17,9 @@ export function describeApiError(err) {
 
     switch (status) {
         case 400: return detail || 'The server rejected that request.'
-        case 401: return detail || 'Your session expired. Please sign in again.'
+        // The login form shows the server's own "Incorrect email or password"; elsewhere it's a lost session
+        case 401: return detail && detail !== 'Unauthorized' && detail !== 'User not found'
+            ? detail : 'You were signed out. Sign in again; nothing you saved is lost.'
         case 404: return detail || 'That no longer exists.'
         case 409: return detail || 'That conflicts with something that already exists.'
         case 429: return detail || 'Too many requests. Wait a minute and try again.'

@@ -1,5 +1,7 @@
 import axios from 'axios'
 import router from '@/router'
+import { useAuthStore } from '@/stores/auth'
+import { useBudgetStore } from '@/stores/budget'
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api',
@@ -24,13 +26,15 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (
-            error.response?.status === 401 &&
-            router.currentRoute.value.name !== 'Login' &&
-            localStorage.getItem('token')
-        ) {
-            localStorage.removeItem('token')
-            router.replace({ name: 'Login', query: { expired: '1' } })
+        // A rejected sign-in: clear it everywhere (storage AND the in-memory store, or the
+        // router still thinks we're signed in and bounces back with no token at all)
+        const isLoginCall = /\/auth\/(login|register)$/.test(error.config?.url || '')
+        if (error.response?.status === 401 && !isLoginCall) {
+            useAuthStore().logout()
+            useBudgetStore().clear()
+            if (router.currentRoute.value.name !== 'Login') {
+                router.replace({ name: 'Login', query: { expired: '1' } })
+            }
         }
         return Promise.reject(error)
     }
