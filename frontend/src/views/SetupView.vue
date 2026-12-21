@@ -50,7 +50,7 @@ const PLAN_LINES = [
   'Debt of 11,000 cleared in January; fees of 60,000 paid Jan–Apr',
   'Payday checklist for every month of 2027',
   'Emergency fund target KES 120,000',
-  '7 goals: driving school, monitor, phone, TV, art and two trips',
+  'A goals fund filled every payday: you add the goals it pays for',
 ]
 
 const authStore = useAuthStore()

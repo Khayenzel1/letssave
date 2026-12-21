@@ -39,6 +39,7 @@ const title = computed(() => props.tx.party || props.tx.note || category.value?.
 const subtitle = computed(() => {
   const t = props.tx
   const what = t.kind === 'income' ? 'Income'
+    : t.kind === 'move' && pot.value?.kind === 'debt' ? `${t.amount < 0 ? 'Borrowed' : 'Paid'} · ${pot.value.name}`
     : t.kind === 'move' ? `${t.amount < 0 ? 'Out of' : 'Into'} ${pot.value?.name || 'savings'}`
     : category.value?.name || 'Needs a category'
   const from = { sms: 'M-Pesa SMS', statement: 'M-Pesa statement', csv: 'CSV', plan: 'Payday plan', goal: 'Goal', chama: 'Chama' }[t.source]

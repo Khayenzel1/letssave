@@ -27,16 +27,6 @@ FIXED = [
     ("Chama", 2000),
 ]
 
-GOALS_2027 = [
-    ("Driving school", 20000, "2027-05"),
-    ("Monitor", 18000, "2027-05"),
-    ("Phone", 35000, "2027-06"),
-    ("Trip 1", 50000, "2027-08"),
-    ("TV", 35000, "2027-11"),
-    ("Trip 2", 50000, "2027-12"),
-    ("Art for the house", 10000, "2027-12"),
-]
-
 SETUP_CHECKLIST = [
     "Open a separate savings account (different bank or M-Shwari Lock Savings)",
     "Set a standing order so savings leave on payday",

@@ -73,7 +73,7 @@
       </p>
 
       <ul class="flex flex-col">
-        <li v-for="r in shownRows" :key="r.ref"
+        <li v-for="r in shownRows.slice(first, first + pageRows)" :key="r.ref"
             class="grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,220px)] gap-x-3 gap-y-2 items-center px-3 py-3 border-t border-[var(--c-border-soft)]"
             :class="{ 'opacity-50': !r.on }">
           <input :id="`import-on-${r.ref}`" v-model="r.on" type="checkbox" class="w-5 h-5 accent-[var(--c-grow)]" :aria-label="`Save ${r.party}`">
@@ -103,6 +103,10 @@
           </select>
         </li>
       </ul>
+      <Paginator v-if="shownRows.length > pageRows" v-model:first="first" v-model:rows="pageRows" :totalRecords="shownRows.length"
+                 :rowsPerPageOptions="[25, 50, 100]" class="mt-2"
+                 template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown"
+                 :pageLinkSize="3" />
 
       <div class="flex flex-wrap items-center gap-3 px-3 pt-4 border-t border-[var(--c-border-soft)]">
         <label class="flex items-center gap-2 text-sm text-[var(--c-muted)] flex-1 min-w-[220px]">
@@ -121,7 +125,8 @@
 
 <script setup>
 import PasswordInput from '@/components/common/PasswordInput.vue'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
+import Paginator from 'primevue/paginator'
 import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useBudgetStore } from '@/stores/budget'
@@ -151,10 +156,13 @@ const sorting = ref(false)
 const saving = ref(false)
 const progress = ref('')
 const onlyUnsorted = ref(false)
+const first = ref(0)
+const pageRows = ref(50)
 const shownRows = computed(() => (onlyUnsorted.value ? rows.value.filter((r) => r.on && !r.target) : rows.value))
 const learn = ref(true)
 const problem = ref('')
 const rows = ref([])
+watch([onlyUnsorted, rows], () => { first.value = 0 })
 const source = ref('sms')
 
 const selected = computed(() => rows.value.filter((r) => r.on))

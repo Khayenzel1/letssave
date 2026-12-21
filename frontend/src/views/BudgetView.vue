@@ -55,10 +55,11 @@
           </button>
         </div>
         <p v-if="!shown.length" class="text-sm text-[var(--c-muted)] px-3 py-8 text-center">No transactions match.</p>
-        <TransactionRow v-for="t in shown.slice(0, limit)" :key="t.id" :tx="t" @open="openTransaction($event)" />
-        <button v-if="shown.length > limit" class="btn btn-ghost w-full mt-2" @click="limit += 100">
-          Show more ({{ shown.length - limit }})
-        </button>
+        <TransactionRow v-for="t in shown.slice(first, first + rows)" :key="t.id" :tx="t" @open="openTransaction($event)" />
+        <Paginator v-if="shown.length > rows" v-model:first="first" v-model:rows="rows" :totalRecords="shown.length"
+                   :rowsPerPageOptions="[10, 20, 50, 100]" class="mt-2"
+                   template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown"
+                   :pageLinkSize="3" />
       </section>
     </div>
 
@@ -69,6 +70,7 @@
 <script setup>
 import { ref, computed, inject, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import Paginator from 'primevue/paginator'
 import { useBudgetStore } from '@/stores/budget'
 import { useTransactionsStore } from '@/stores/transactions'
 import { useMonthStats, limitTone } from '@/composables/useMonthStats'
@@ -89,9 +91,10 @@ const search = ref('')
 const allMonths = ref(false)
 const filterCategory = ref(null)
 const editing = ref(null)
-const limit = ref(100)
+const first = ref(0)
+const rows = ref(20)
 
-watch([search, allMonths, filterCategory, () => budget.viewMonth], () => { limit.value = 100 })
+watch([search, allMonths, filterCategory, () => budget.viewMonth], () => { first.value = 0 })
 
 const filterName = computed(() =>
   filterCategory.value === 'none' ? 'Needs a category' : budget.categoryById[filterCategory.value]?.name)
