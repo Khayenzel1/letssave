@@ -1,7 +1,7 @@
 import { computed, unref } from 'vue'
 import { useBudgetStore } from '@/stores/budget'
 import { useTransactionsStore } from '@/stores/transactions'
-import { daysInMonth, thisMonth, todayISO } from '@/utils/format'
+import { daysInMonth, thisMonth, todayISO, addDays, weekStart, daysBetween } from '@/utils/format'
 
 /**
  * Spending numbers for one month. `month` may be a ref or a plain 'YYYY-MM'.
@@ -63,3 +63,65 @@ export function limitTone(spent, limit, warnPct = 80) {
 }
 
 export const toneVar = (tone) => `var(--c-${tone})`
+
+/**
+ * Spending numbers for a week, a month or everything.
+ * period: { mode: 'week' | 'month' | 'all', month: 'YYYY-MM', week: 'YYYY-MM-DD' (a Monday) }
+ * Limits are monthly, so they are scaled to the period: a week gets 7/30 of them,
+ * "all" gets one month's worth for every month the records cover.
+ */
+export function usePeriodStats(period) {
+    const budget = useBudgetStore()
+    const txs = useTransactionsStore()
+
+    return computed(() => {
+        const p = unref(period)
+        const today = todayISO()
+        let from, to, scale, elapsed
+        if (p.mode === 'week') {
+            from = p.week
+            to = addDays(p.week, 6)
+            scale = 7 / 30.44
+            elapsed = today < from ? 0 : today > to ? 1 : (daysBetween(from, today) + 1) / 7
+        } else if (p.mode === 'month') {
+            from = `${p.month}-01`
+            to = `${p.month}-${String(daysInMonth(p.month)).padStart(2, '0')}`
+            scale = 1
+            const days = daysInMonth(p.month)
+            elapsed = today < from ? 0 : today > to ? 1 : +today.slice(8) / days
+        } else {
+            const dates = txs.items.map((t) => t.date).sort()
+            from = dates[0] || today
+            to = today > (dates.at(-1) || today) ? today : dates.at(-1)
+            const months = (+to.slice(0, 4) - +from.slice(0, 4)) * 12 + (+to.slice(5, 7) - +from.slice(5, 7)) + 1
+            scale = months
+            elapsed = null
+        }
+
+        const rows = txs.items.filter((t) => t.date >= from && t.date <= to)
+        const byCategory = {}
+        let variable = 0, fixed = 0, income = 0, saved = 0, uncategorised = 0
+        for (const t of rows) {
+            if (t.kind === 'expense') {
+                const cat = budget.categoryById[t.category_id]
+                byCategory[t.category_id ?? 'none'] = (byCategory[t.category_id ?? 'none'] || 0) + t.amount
+                if (!cat) { variable += t.amount; uncategorised++ }
+                else if (cat.group === 'fixed') fixed += t.amount
+                else variable += t.amount
+            } else if (t.kind === 'income') {
+                income += t.amount
+            } else if (t.kind === 'move' && t.amount > 0) {
+                saved += t.amount
+            }
+        }
+        const budgetTotal = Math.round(budget.variableBudget * scale)
+        return {
+            from, to, scale, rows, byCategory, variable, fixed, income, saved, uncategorised,
+            budget: budgetTotal,
+            fixedBudget: Math.round(budget.fixedBudget * scale),
+            left: budgetTotal - variable,
+            elapsed,
+            spentShare: budgetTotal > 0 ? variable / budgetTotal : 0,
+        }
+    })
+}

@@ -43,3 +43,19 @@ export const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100
 /** Two-letter badge for a category name: "Bolt & taxis" -> "BT" */
 export const initials = (name) =>
     String(name || '?').split(/[\s&]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
+
+/** Date helpers for week views. Weeks run Monday to Sunday. */
+const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+export function addDays(iso, n) {
+    const d = new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))
+    d.setDate(d.getDate() + n)
+    return isoOf(d)
+}
+export function weekStart(iso = todayISO()) {
+    const d = new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+    return isoOf(d)
+}
+export const weekLabel = (start) => `${dayLabel(start)} – ${dayLabel(addDays(start, 6))}`
+export const daysBetween = (a, b) =>
+    Math.round((new Date(b.slice(0, 4), b.slice(5, 7) - 1, b.slice(8, 10)) - new Date(a.slice(0, 4), a.slice(5, 7) - 1, a.slice(8, 10))) / 86400000)
