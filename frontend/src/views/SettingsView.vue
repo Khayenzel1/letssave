@@ -108,8 +108,8 @@
         <div class="sm:col-span-2"><button class="btn btn-ghost" type="submit"><i class="pi pi-check" /> Save profile</button></div>
       </form>
       <form class="grid sm:grid-cols-2 gap-4 mt-6" @submit.prevent="savePassword">
-        <label class="block"><span class="label">Current password</span><input id="acct-pw-old" v-model="pw.current" type="password" class="field" autocomplete="current-password"></label>
-        <label class="block"><span class="label">New password</span><input id="acct-pw-new" v-model="pw.next" type="password" class="field" autocomplete="new-password" minlength="8"></label>
+        <label class="block"><span class="label">Current password</span><PasswordInput id="acct-pw-old" v-model="pw.current" autocomplete="current-password" /></label>
+        <label class="block"><span class="label">New password</span><PasswordInput id="acct-pw-new" v-model="pw.next" autocomplete="new-password" minlength="8" /></label>
         <div class="sm:col-span-2"><button class="btn btn-ghost" type="submit" :disabled="!pw.current || !pw.next"><i class="pi pi-lock" /> Change password</button></div>
       </form>
     </section>
@@ -138,7 +138,7 @@
     <Dialog v-model:visible="deleteOpen" modal header="Delete your account?" :style="{ width: 'min(420px, 96vw)' }">
       <form class="flex flex-col gap-4" @submit.prevent="removeAccount">
         <p class="text-sm text-[var(--c-muted)]">This deletes your account and every transaction, goal and plan in it. It can't be undone. Download a backup first if you want one.</p>
-        <label class="block"><span class="label">Your password</span><input id="delete-password" v-model="deletePassword" type="password" class="field" autocomplete="current-password" required></label>
+        <label class="block"><span class="label">Your password</span><PasswordInput id="delete-password" v-model="deletePassword" autocomplete="current-password" required /></label>
         <button type="submit" class="btn btn-danger"><i class="pi pi-trash" /> Delete everything</button>
       </form>
     </Dialog>
@@ -146,6 +146,7 @@
 </template>
 
 <script setup>
+import PasswordInput from '@/components/common/PasswordInput.vue'
 import { ref, reactive, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Dialog from 'primevue/dialog'

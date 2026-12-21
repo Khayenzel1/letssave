@@ -36,7 +36,7 @@
           </label>
           <label class="block">
             <span class="label">PDF password</span>
-            <input id="import-pdf-password" v-model="pdfPassword" type="password" class="field" autocomplete="off">
+            <PasswordInput id="import-pdf-password" v-model="pdfPassword" autocomplete="off" />
           </label>
         </div>
         <button class="btn btn-primary self-start" :disabled="!pdfFile || reading" @click="readPdf">
@@ -110,6 +110,7 @@
 </template>
 
 <script setup>
+import PasswordInput from '@/components/common/PasswordInput.vue'
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'

@@ -11,7 +11,7 @@
       </label>
       <label class="block">
         <span class="label">Password (8+ characters)</span>
-        <input id="register-password" v-model="password" type="password" class="field" autocomplete="new-password" minlength="8" required>
+        <PasswordInput id="register-password" v-model="password" autocomplete="new-password" minlength="8" required />
       </label>
       <p v-if="message" class="text-sm text-[var(--c-over)]">{{ message }}</p>
       <button type="submit" class="btn btn-primary w-full" :disabled="authStore.loading">
@@ -25,6 +25,7 @@
 </template>
 
 <script setup>
+import PasswordInput from '@/components/common/PasswordInput.vue'
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
