@@ -83,7 +83,9 @@ export const useBudgetStore = defineStore('budget', () => {
     }
 
     async function addPot(data) {
-        pots.value.push((await createPot(data)).data.data)
+        const pot = (await createPot(data)).data.data
+        pots.value.push(pot)
+        return pot
     }
     async function savePot(id, data) {
         const saved = (await updatePot(id, data)).data.data

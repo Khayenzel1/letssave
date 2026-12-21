@@ -36,11 +36,16 @@ export function partyFrom(details) {
  * receipt is one transaction; any other repeat of a receipt gets a suffix.
  */
 /**
- * Fuliza is an overdraft: "OverDraft of Credit Party" is the loan arriving and
- * "OD Loan Repayment" is paying it back. The purchase it paid for is already its
- * own row, so counting either would double up. They come back marked, unticked.
+ * Fuliza is an overdraft. "OverDraft of Credit Party" is the loan arriving: not income,
+ * and what it paid for is already its own row. "OD Loan Repayment" (shown as
+ * M-PESA Overdraw) is you paying it back: a debt payment.
  */
-export const isFulizaLoan = (details) => /overdraft of credit|\bOD Loan Repayment\b|fuliza.*(repay|loan)/i.test(details || '')
+export function fulizaType(details) {
+    const d = details || ''
+    if (/overdraft of credit/i.test(d)) return 'loan'
+    if (/\bOD Loan Repayment\b|M-PESA Overdraw|fuliza.*repay/i.test(d)) return 'repay'
+    return null
+}
 
 function mergeSameReceipt(rows) {
     const isFee = (r) => /charge|fee/i.test(r.raw)
@@ -154,7 +159,10 @@ export function parseStatementText(text) {
 }
 
 function markFuliza(rows) {
-    return rows.map((r) => (isFulizaLoan(r.raw) ? { ...r, fuliza: true } : r))
+    return rows.map((r) => {
+        const fuliza = fulizaType(`${r.raw} ${r.party}`)
+        return fuliza ? { ...r, fuliza } : r
+    })
 }
 
 function csvRows(text) {
@@ -197,7 +205,10 @@ export function parseCsv(text) {
             date, party: partyFrom(details), amount: Math.abs(amount),
             kind: amount < 0 ? 'expense' : 'income', raw: details.slice(0, 200),
         }
-    }).filter(Boolean)).map((r) => (isFulizaLoan(r.raw) ? { ...r, fuliza: true } : r))
+    }).filter(Boolean)).map((r) => {
+        const fuliza = fulizaType(`${r.raw} ${r.party}`)
+        return fuliza ? { ...r, fuliza } : r
+    })
 }
 
 /**

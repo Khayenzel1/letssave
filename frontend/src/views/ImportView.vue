@@ -67,8 +67,11 @@
         Show only the {{ unsorted.length }} that need a category
       </label>
       <p v-if="dupCount" class="text-sm text-[var(--c-muted)] px-3 mb-2">{{ dupCount }} already saved earlier, so they're unticked.</p>
-      <p v-if="fulizaCount" class="text-sm text-[var(--c-muted)] px-3 mb-2">
-        {{ fulizaCount }} Fuliza loan and repayment rows are unticked: what you bought with Fuliza is already listed as its own row, so counting these too would double it.
+      <p v-if="loanCount" class="text-sm text-[var(--c-muted)] px-3 mb-2">
+        {{ loanCount }} Fuliza loans are unticked: that money isn't income, and what you bought with it is already its own row.
+      </p>
+      <p v-if="repayCount" class="text-sm text-[var(--c-muted)] px-3 mb-2">
+        {{ repayCount }} Fuliza repayments go to {{ fulizaPot ? `your ${fulizaPot.name} pot` : 'a new Fuliza debt pot' }} as debt payments.
       </p>
 
       <ul class="flex flex-col">
@@ -83,7 +86,7 @@
                 {{ r.kind === 'income' ? '+' : '−' }}{{ fmt(r.amount) }}
               </span>
             </span>
-            <span class="block text-[13px] text-[var(--c-faint)]">{{ dayLabel(r.date) }} · {{ r.ref }}<template v-if="r.dup"> · already saved</template><template v-if="r.fuliza"> · Fuliza loan</template></span>
+            <span class="block text-[13px] text-[var(--c-faint)]">{{ dayLabel(r.date) }} · {{ r.ref }}<template v-if="r.dup"> · already saved</template><template v-if="r.fuliza === 'loan'"> · Fuliza loan</template><template v-if="r.fuliza === 'repay'"> · Fuliza repayment</template></span>
           </label>
           <select :id="`import-target-${r.ref}`" v-model="r.target" class="field col-span-2 sm:col-span-1 !min-h-[40px] !py-2"
                   :class="{ '!border-[var(--c-warn)]': r.on && !r.target }" :aria-label="`Category for ${r.party}`">
@@ -96,6 +99,7 @@
             </optgroup>
             <optgroup label="Savings and debt">
               <option v-for="p in budget.pots" :key="p.id" :value="`p:${p.id}`">{{ r.kind === 'income' ? 'From' : 'To' }} {{ p.name }}</option>
+              <option v-if="!fulizaPot && r.kind !== 'income'" :value="NEW_FULIZA">To a new Fuliza debt pot</option>
             </optgroup>
             <option value="income">Income</option>
           </select>
@@ -158,7 +162,10 @@ const source = ref('sms')
 const selected = computed(() => rows.value.filter((r) => r.on))
 const unsorted = computed(() => rows.value.filter((r) => r.on && !r.target))
 const dupCount = computed(() => rows.value.filter((r) => r.dup).length)
-const fulizaCount = computed(() => rows.value.filter((r) => r.fuliza).length)
+const loanCount = computed(() => rows.value.filter((r) => r.fuliza === 'loan').length)
+const repayCount = computed(() => rows.value.filter((r) => r.fuliza === 'repay').length)
+const NEW_FULIZA = 'new-fuliza'
+const fulizaPot = computed(() => budget.pots.find((p) => /fuliza/i.test(p.name)))
 
 async function review(parsed, from) {
   problem.value = ''
@@ -177,7 +184,9 @@ async function review(parsed, from) {
     .sort((a, b) => b.date.localeCompare(a.date))
     .map((r) => {
       const dup = known.includes(r.ref)
-      return { ...r, dup, on: !dup && !r.fuliza, target: r.fuliza ? '' : suggestTarget(r, ctx) }
+      if (r.fuliza === 'loan') return { ...r, dup, on: false, target: '' }
+      if (r.fuliza === 'repay') return { ...r, dup, on: !dup, target: fulizaPot.value ? `p:${fulizaPot.value.id}` : NEW_FULIZA }
+      return { ...r, dup, on: !dup, target: suggestTarget(r, ctx) }
     })
 }
 
@@ -243,9 +252,15 @@ function toPayload(r) {
 async function save() {
   saving.value = true
   try {
+    if (selected.value.some((r) => r.target === NEW_FULIZA)) {
+      // Fuliza keeps its own debt pot, apart from the planned debt
+      const pot = await budget.addPot({ name: 'Fuliza', kind: 'debt', target: 0 })
+      for (const r of rows.value) if (r.target === NEW_FULIZA) r.target = `p:${pot.id}`
+    }
     const result = await txs.bulkImport(selected.value.map(toPayload), (done, all) => {
       progress.value = `${done} of ${all}`
     })
+    await budget.loadAll() // pot balances (Fuliza, savings) changed
     if (learn.value) await budget.refreshRules()
     toast.add({
       severity: 'success', summary: `Saved ${result.created} transactions`,

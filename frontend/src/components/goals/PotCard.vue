@@ -5,7 +5,7 @@
       <i v-if="pot.is_goals_fund" class="pi pi-flag text-xs text-[var(--c-grow)]" v-tooltip.top="'Pays for your goals'" aria-label="Pays for your goals" />
     </div>
     <p class="num text-2xl font-bold" :class="{ 'text-[var(--c-over)]': pot.balance < 0 }">
-      {{ pot.kind === 'debt' ? fmt(Math.max(0, pot.target - pot.balance)) : fmt(pot.balance) }}
+      {{ pot.kind === 'debt' && pot.target > 0 ? fmt(Math.max(0, pot.target - pot.balance)) : fmt(pot.balance) }}
     </p>
     <ProgressBar v-if="pot.target > 0" :value="pot.balance / pot.target" :tone="done ? 'grow' : pot.kind === 'debt' ? 'warn' : 'grow'" />
     <p class="text-[13px] text-[var(--c-faint)]">{{ caption }}</p>
@@ -23,6 +23,7 @@ const props = defineProps({ pot: { type: Object, required: true } })
 const done = computed(() => props.pot.target > 0 && props.pot.balance >= props.pot.target)
 const caption = computed(() => {
   const p = props.pot
+  if (p.kind === 'debt' && !p.target) return 'repaid so far'
   if (p.kind === 'debt') return done.value ? 'Paid off' : `left to pay of ${fmt(p.target)}`
   if (p.kind === 'bill') return done.value ? 'Fully paid' : `${fmt(p.balance)} paid of ${fmt(p.target)}`
   if (!p.target) return 'saved'
