@@ -9,6 +9,7 @@ import { thisMonth } from '@/utils/format'
 import { useTransactionsStore } from '@/stores/transactions'
 import { useGoalsStore } from '@/stores/goals'
 import { usePlanStore } from '@/stores/plan'
+import { useChallengesStore } from '@/stores/challenges'
 
 /** Settings, categories, pots and learned rules, plus the month being viewed. */
 export const useBudgetStore = defineStore('budget', () => {
@@ -54,6 +55,7 @@ export const useBudgetStore = defineStore('budget', () => {
                 useTransactionsStore().fetchAll(),
                 useGoalsStore().fetchAll(),
                 usePlanStore().fetchAll(),
+                useChallengesStore().fetchAll().catch(() => {}), // optional: never blocks the budget
             ])
             getAiStatus().then((res) => { aiEnabled.value = res.data.data.enabled }).catch(() => {})
             loaded.value = true
@@ -112,6 +114,7 @@ export const useBudgetStore = defineStore('budget', () => {
         categories.value = []
         pots.value = []
         rules.value = []
+        useChallengesStore().items = []
         loaded.value = false
         viewMonth.value = thisMonth()
     }

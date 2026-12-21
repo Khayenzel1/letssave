@@ -41,6 +41,8 @@
       </DataTable>
     </section>
 
+    <ChallengeSection />
+
     <!-- Debts -->
     <section>
       <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
@@ -164,6 +166,7 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import GoalDialog from '@/components/goals/GoalDialog.vue'
 import DebtDialog from '@/components/goals/DebtDialog.vue'
+import ChallengeSection from '@/components/goals/ChallengeSection.vue'
 import { useToast } from 'primevue/usetoast'
 import { useTransactionsStore } from '@/stores/transactions'
 import { fulizaType } from '@/utils/mpesa'

@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from flask import Blueprint, request, g
 from app.extensions import db
-from app.models import BudgetSettings, Category, Pot, Transaction, Goal, PlanItem, Rule
+from app.models import BudgetSettings, Category, Pot, Transaction, Goal, PlanItem, Rule, Challenge
 from app.middleware.auth import auth_required
 from app.utils.helpers import success, error, parse_date
 
@@ -11,6 +11,7 @@ MODELS = (Transaction, PlanItem, Goal, Rule, Category, Pot)
 
 
 def _wipe(uid):
+    Challenge.query.filter_by(user_id=uid).delete()  # before pots: it points at one
     for model in MODELS:
         model.query.filter_by(user_id=uid).delete()
     BudgetSettings.query.filter_by(user_id=uid).delete()

@@ -60,6 +60,12 @@ export const updateCategory = (id, data) => api.put(`/categories/${id}`, data)
 export const deleteCategory = (id)       => api.delete(`/categories/${id}`)
 
 // ─── POTS ──────────────────────────────────────────────────────────────────
+// Savings challenges (52-week)
+export const getChallenges   = ()         => api.get('/challenges/')
+export const createChallenge = (data)     => api.post('/challenges/', data)
+export const updateChallenge = (id, data) => api.put(`/challenges/${id}`, data)
+export const deleteChallenge = (id)       => api.delete(`/challenges/${id}`)
+
 export const getPots   = ()         => api.get('/pots/')
 export const createPot = (data)     => api.post('/pots/', data)
 export const updatePot = (id, data) => api.put(`/pots/${id}`, data)

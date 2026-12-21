@@ -35,9 +35,10 @@ def create_app(config_object=Config):
     from app.routes.rules import rules_bp
     from app.routes.ai import ai_bp
     from app.routes.data import data_bp
+    from app.routes.challenges import challenges_bp
 
     for bp in (auth_bp, setup_bp, settings_bp, categories_bp, pots_bp, transactions_bp,
-               goals_bp, plan_bp, rules_bp, ai_bp, data_bp):
+               goals_bp, plan_bp, rules_bp, ai_bp, data_bp, challenges_bp):
         app.register_blueprint(bp)
 
     @app.get("/api/health")

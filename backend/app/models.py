@@ -22,6 +22,7 @@ class User(db.Model):
     goals = db.relationship("Goal", backref="owner", lazy=True, cascade="all, delete-orphan")
     plan_items = db.relationship("PlanItem", backref="owner", lazy=True, cascade="all, delete-orphan")
     rules = db.relationship("Rule", backref="owner", lazy=True, cascade="all, delete-orphan")
+    challenges = db.relationship("Challenge", backref="owner", lazy=True, cascade="all, delete-orphan")
 
     def to_dict(self):
         return {"id": self.id, "email": self.email, "username": self.username,
@@ -173,3 +174,25 @@ class Rule(db.Model):
 
     def to_dict(self):
         return {"id": self.id, "pattern": self.pattern, "target": self.target}
+
+
+class Challenge(db.Model):
+    """
+    A weekly savings challenge, like the 52-week one: week n saves step * n
+    (or step * (weeks + 1 - n) when reversed). A week is done when a move into
+    the pot carries the ref "wk-<challenge id>-<n>", so done weeks count in the pot.
+    """
+    __tablename__ = "challenges"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    name = db.Column(db.String(80), nullable=False, default="52-week challenge")
+    start_date = db.Column(db.Date, nullable=False)
+    step = db.Column(db.Float, nullable=False, default=100)
+    weeks = db.Column(db.Integer, nullable=False, default=52)
+    reverse = db.Column(db.Boolean, default=False)
+    pot_id = db.Column(db.Integer, db.ForeignKey("pots.id", ondelete="SET NULL"), nullable=True)
+
+    def to_dict(self):
+        return {"id": self.id, "name": self.name, "start_date": self.start_date.isoformat(),
+                "step": self.step, "weeks": self.weeks, "reverse": self.reverse, "pot_id": self.pot_id}
