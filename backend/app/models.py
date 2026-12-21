@@ -178,9 +178,9 @@ class Rule(db.Model):
 
 class Challenge(db.Model):
     """
-    A weekly savings challenge, like the 52-week one: week n saves step * n
-    (or step * (weeks + 1 - n) when reversed). A week is done when a move into
-    the pot carries the ref "wk-<challenge id>-<n>", so done weeks count in the pot.
+    A weekly savings challenge. Each week has an aim: step * n (the classic 52-week ladder),
+    step * (weeks + 1 - n) when reversed, or just step when flat. What was really saved that
+    week is a move into the pot with the ref "wk-<challenge id>-<n>", of any amount.
     """
     __tablename__ = "challenges"
 
@@ -191,8 +191,10 @@ class Challenge(db.Model):
     step = db.Column(db.Float, nullable=False, default=100)
     weeks = db.Column(db.Integer, nullable=False, default=52)
     reverse = db.Column(db.Boolean, default=False)
+    flat = db.Column(db.Boolean, default=False)  # True: the same aim (step) every week
     pot_id = db.Column(db.Integer, db.ForeignKey("pots.id", ondelete="SET NULL"), nullable=True)
 
     def to_dict(self):
         return {"id": self.id, "name": self.name, "start_date": self.start_date.isoformat(),
-                "step": self.step, "weeks": self.weeks, "reverse": self.reverse, "pot_id": self.pot_id}
+                "step": self.step, "weeks": self.weeks, "reverse": self.reverse, "flat": bool(self.flat),
+                "pot_id": self.pot_id}

@@ -49,5 +49,26 @@ def create_app(config_object=Config):
     # ── Create DB tables ───────────────────────────────────────────────────────
     with app.app_context():
         db.create_all()
+        _add_missing_columns()
 
     return app
+
+
+# create_all() makes new tables but never changes existing ones, so columns added
+# to a table after it was first created are added here (both SQLite and Postgres).
+NEW_COLUMNS = {
+    "challenges": {"flat": "BOOLEAN DEFAULT FALSE"},
+}
+
+
+def _add_missing_columns():
+    from sqlalchemy import inspect, text
+    insp = inspect(db.engine)
+    for table, cols in NEW_COLUMNS.items():
+        if not insp.has_table(table):
+            continue
+        have = {c["name"] for c in insp.get_columns(table)}
+        for name, ddl in cols.items():
+            if name not in have:
+                with db.engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))

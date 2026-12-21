@@ -34,6 +34,8 @@ def _apply(ch, data, partial):
         ch.weeks = w
     if "reverse" in data:
         ch.reverse = bool(data["reverse"])
+    if "flat" in data:
+        ch.flat = bool(data["flat"])
     if "pot_id" in data:
         pid = data["pot_id"]
         if pid is not None and not Pot.query.filter_by(id=pid, user_id=g.current_user.id).first():
