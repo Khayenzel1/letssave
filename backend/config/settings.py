@@ -12,7 +12,10 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # Neon/Render give postgresql:// - force the psycopg3 driver
-    _db_url = os.getenv("DATABASE_URL", "sqlite:///letssave.db")
+    _db_url = os.getenv("DATABASE_URL", "").strip() or "sqlite:///letssave.db"
+    # Render's disk is wiped on every restart: a SQLite file there would lose every account.
+    if os.getenv("RENDER") and _db_url.startswith("sqlite"):
+        raise RuntimeError("DATABASE_URL is not set on Render. Paste the Neon connection string into it.")
     if _db_url.startswith("postgres://"):
         _db_url = _db_url.replace("postgres://", "postgresql+psycopg://", 1)
     elif _db_url.startswith("postgresql://"):

@@ -30,7 +30,7 @@ api.interceptors.response.use(
             localStorage.getItem('token')
         ) {
             localStorage.removeItem('token')
-            router.replace({ name: 'Login' })
+            router.replace({ name: 'Login', query: { expired: '1' } })
         }
         return Promise.reject(error)
     }

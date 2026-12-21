@@ -1,5 +1,8 @@
 <template>
   <AuthShell title="Welcome back" subtitle="Sign in to see where your money is going.">
+    <p v-if="route.query.expired && !message" class="text-sm mb-4 p-3 rounded-xl bg-[var(--c-raised)] text-[var(--c-warn)]">
+      You were signed out. Sign in again to carry on.
+    </p>
     <form class="flex flex-col gap-4" @submit.prevent="submit">
       <label class="block">
         <span class="label">Email</span>
@@ -26,12 +29,13 @@
 <script setup>
 import PasswordInput from '@/components/common/PasswordInput.vue'
 import { ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import AuthShell from '@/components/common/AuthShell.vue'
 
 const authStore = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 const email = ref('')
 const password = ref('')
 const message = ref('')

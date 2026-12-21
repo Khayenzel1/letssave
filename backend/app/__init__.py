@@ -42,7 +42,8 @@ def create_app(config_object=Config):
 
     @app.get("/api/health")
     def health():
-        return {"success": True, "message": "OK"}
+        # Which kind of database is in use (no address or password), to spot a missing DATABASE_URL
+        return {"success": True, "message": "OK", "database": db.engine.dialect.name}
 
     # ── Create DB tables ───────────────────────────────────────────────────────
     with app.app_context():
