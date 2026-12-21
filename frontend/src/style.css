@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+/*
+ * Theme. LetsSave is dark-only (index.html sets <html data-theme="dark">).
+ * Components use these variables through Tailwind arbitrary values,
+ * e.g. bg-[var(--c-panel)] - never raw hex - so every surface stays in one palette.
+ *
+ * Meaning of the money colours:
+ *   --c-grow  saved / on track      --c-warn  getting close
+ *   --c-over  over a limit          --c-accent links, focus, selection
+ */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-inset: #0c1512;        /* page background */
+  --c-sunken: #08100d;       /* wells recessed below the page */
+  --c-panel: #13201a;        /* sidebar, cards */
+  --c-raised: #1a2b23;       /* tiles and controls sitting on a card */
+  --c-hover: #22362c;
+  --c-field: #0f1a16;        /* form inputs */
+  --c-border: #26392f;
+  --c-border-soft: #1c2c24;  /* hairlines, chart grid */
+  --c-text: #ecf3ee;
+  --c-muted: #a7b9ad;
+  --c-faint: #7d9285;
+  --c-grow: #45d483;
+  --c-on-grow: #052514;
+  --c-warn: #f2a65a;
+  --c-over: #ff6b5a;
+  --c-accent: #7cc4ff;
+  --c-danger-bg: #2b1715;
+  --c-danger-border: #5c2f2a;
+}
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--c-inset);
+  color: var(--c-text);
+  font: 16px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, .num { font-family: "Space Grotesk", Inter, system-ui, sans-serif; letter-spacing: -0.01em; }
+.num { font-variant-numeric: tabular-nums; }
+* { min-width: 0; }
+
+:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; border-radius: 8px; }
+
+/* Shared form controls - plain elements, styled once */
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 16px;
+  background: var(--c-field);
+  color: var(--c-text);
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+}
+.field:focus { outline: none; border-color: var(--c-accent); }
+.label { display: block; font-size: 13px; color: var(--c-muted); margin-bottom: 6px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 10px 16px; border-radius: 12px;
+  font-weight: 600; font-size: 14px; cursor: pointer; border: 1px solid transparent;
+  transition: filter .15s, background .15s;
+}
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn-primary { background: var(--c-grow); color: var(--c-on-grow); }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-ghost { background: var(--c-raised); color: var(--c-text); border-color: var(--c-border); }
+.btn-ghost:hover:not(:disabled) { background: var(--c-hover); }
+.btn-danger { background: var(--c-danger-bg); color: var(--c-over); border-color: var(--c-danger-border); }
+
+.card { background: var(--c-panel); border: 1px solid var(--c-border-soft); border-radius: 18px; padding: 18px; }
+
+.bar { height: 8px; background: var(--c-raised); border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; border-radius: 99px; transition: width .4s ease; }
+
+.fade-enter-active, .fade-leave-active { transition: opacity .18s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* PrimeVue dialogs: match the app's surfaces */
+.p-dialog { background: var(--c-panel) !important; border: 1px solid var(--c-border) !important; border-radius: 20px !important; color: var(--c-text) !important; }
+.p-dialog-header, .p-dialog-content, .p-dialog-footer { background: transparent !important; color: var(--c-text) !important; }
+.p-dialog-title { font-family: "Space Grotesk", Inter, sans-serif; }

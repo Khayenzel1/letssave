@@ -1,0 +1,45 @@
+/** Money, dates and months. Dates are local-time 'YYYY-MM-DD' strings throughout. */
+
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+const pad = (n) => String(n).padStart(2, '0')
+
+export const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-KE')
+
+export const kes = (n) => `KES ${fmt(n)}`
+
+/** 12,400 -> "12.4k" for chart axes and tight spaces */
+export function compact(n) {
+    const v = Math.round(Number(n) || 0)
+    return Math.abs(v) >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v)
+}
+
+export function todayISO() {
+    const d = new Date()
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+export const thisMonth = () => todayISO().slice(0, 7)
+
+export const monthLabel = (m) => `${MONTHS[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`
+export const monthShort = (m) => MONTHS[+m.slice(5, 7) - 1]
+
+export function addMonths(month, delta) {
+    let y = +month.slice(0, 4)
+    let k = +month.slice(5, 7) - 1 + delta
+    y += Math.floor(k / 12)
+    k = ((k % 12) + 12) % 12
+    return `${y}-${pad(k + 1)}`
+}
+
+export const daysInMonth = (m) => new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate()
+
+export const dayLabel = (d) => `${+d.slice(8, 10)} ${MONTHS[+d.slice(5, 7) - 1]}`
+
+export const monthsOfYear = (year) => Array.from({ length: 12 }, (_, i) => `${year}-${pad(i + 1)}`)
+
+export const pct = (part, whole) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
+
+/** Two-letter badge for a category name: "Bolt & taxis" -> "BT" */
+export const initials = (name) =>
+    String(name || '?').split(/[\s&]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase()

@@ -1,0 +1,30 @@
+# Render blueprint for the API. In Render: New > Blueprint > pick this repo.
+# It creates the Flask web service and a Postgres database and wires DATABASE_URL.
+services:
+  - type: web
+    name: letssave-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn run:app --timeout 120
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: letssave-db
+          property: connectionString
+      - key: CORS_ORIGINS
+        value: https://khayenzel1.github.io
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+databases:
+  - name: letssave-db
+    plan: free

@@ -1,0 +1,48 @@
+<template>
+  <AuthShell title="Welcome back" subtitle="Sign in to see where your money is going.">
+    <form class="flex flex-col gap-4" @submit.prevent="submit">
+      <label class="block">
+        <span class="label">Email</span>
+        <input id="login-email" v-model="email" type="email" class="field" autocomplete="email" required>
+      </label>
+      <label class="block">
+        <span class="label">Password</span>
+        <input id="login-password" v-model="password" type="password" class="field" autocomplete="current-password" required>
+      </label>
+      <p v-if="message" class="text-sm text-[var(--c-over)]">{{ message }}</p>
+      <button type="submit" class="btn btn-primary w-full" :disabled="authStore.loading">
+        <i :class="authStore.loading ? 'pi pi-spin pi-spinner' : 'pi pi-sign-in'" /> Sign in
+      </button>
+      <p v-if="authStore.loading && slow" class="text-xs text-[var(--c-faint)] text-center">
+        The server is waking up — this can take up to a minute.
+      </p>
+    </form>
+    <template #footer>
+      New here? <RouterLink to="/register" class="text-[var(--c-accent)] font-semibold">Create an account</RouterLink>
+    </template>
+  </AuthShell>
+</template>
+
+<script setup>
+import { ref } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import AuthShell from '@/components/common/AuthShell.vue'
+
+const authStore = useAuthStore()
+const router = useRouter()
+const email = ref('')
+const password = ref('')
+const message = ref('')
+const slow = ref(false)
+
+async function submit() {
+  message.value = ''
+  const timer = setTimeout(() => { slow.value = true }, 4000)
+  const res = await authStore.login(email.value.trim(), password.value)
+  clearTimeout(timer)
+  slow.value = false
+  if (res.success) router.push('/')
+  else message.value = res.message
+}
+</script>

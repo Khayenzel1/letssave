@@ -1,0 +1,44 @@
+import os
+from datetime import timedelta
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
+class Config:
+    SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret")
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-jwt-secret")
+    JWT_ACCESS_TOKEN_EXPIRES = timedelta(days=30)
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    # Render gives postgresql:// - force the psycopg3 driver
+    _db_url = os.getenv("DATABASE_URL", "sqlite:///letssave.db")
+    if _db_url.startswith("postgres://"):
+        _db_url = _db_url.replace("postgres://", "postgresql+psycopg://", 1)
+    elif _db_url.startswith("postgresql://"):
+        _db_url = _db_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    SQLALCHEMY_DATABASE_URI = _db_url
+
+    # Comma-separated list of frontend origins allowed to call the API.
+    # "*" is fine for local work; set it to your GitHub Pages origin in production.
+    CORS_ORIGINS = os.getenv("CORS_ORIGINS", "*")
+
+    # Optional: enables the AI coach and "sort with AI" on the import screen.
+    ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+    ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5")
+
+    SWAGGER = {
+        "title": "LetsSave API",
+        "uiversion": 3,
+        "version": "1.0.0",
+        "description": "Personal budgeting API: budgets, savings pots, goals, payday plan and M-Pesa import.",
+        "securityDefinitions": {
+            "Bearer": {
+                "type": "apiKey",
+                "name": "Authorization",
+                "in": "header",
+                "description": "JWT token. Format: **Bearer &lt;token&gt;**",
+            }
+        },
+        "security": [{"Bearer": []}],
+    }

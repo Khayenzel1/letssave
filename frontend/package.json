@@ -1,0 +1,29 @@
+{
+  "name": "letssave_frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 3000",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@primeuix/themes": "^1.2.5",
+    "@tailwindcss/vite": "^4.3.5",
+    "axios": "^1.22.0",
+    "chart.js": "^4.6.3",
+    "pdfjs-dist": "^6.5.438",
+    "pinia": "^4.1.1",
+    "primeicons": "^8.1.0",
+    "primevue": "^4.5.5",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.48",
+    "vue-chartjs": "^5.3.7",
+    "vue-router": "^5.7.6"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.2",
+    "vite": "^8.4.5"
+  }
+}
