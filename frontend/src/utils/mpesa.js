@@ -24,7 +24,7 @@ export function partyFrom(details) {
         .replace(/\b(?:254|0)7\d{8}\b/g, '')
         .replace(/\bvia API\b/gi, '')
         .replace(/^bank\s+\d+\s*-\s*/i, '')          // "Bank 123456 - EQUITY BANK…"
-        .replace(/[\s-]*bank to customer\s*$/i, '')     // "…- Bank to Customer"
+        .replace(/\s*-\s*[\w ]{0,20}\bto customer\s*$/i, '')   // "…- Bank to Customer", "…- B2C to Customer"
         .replace(/\s+/g, ' ')
         .replace(/^[\s\-–:,.]+|[\s\-–:,.]+$/g, '')
     return p || d
