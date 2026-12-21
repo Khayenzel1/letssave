@@ -52,36 +52,48 @@
     <section>
       <h2 class="text-xl font-bold mb-1">What you're saving for</h2>
       <p class="text-sm text-[var(--c-muted)] mb-4">The goals fund pays for these in date order: the earliest goal gets money first.</p>
-      <p v-if="!progress.length" class="card text-[var(--c-muted)]">No goals yet. Add the first thing you're saving for.</p>
-      <ol class="flex flex-col gap-3">
-        <li v-for="g in progress" :key="g.id" class="card flex flex-col sm:flex-row sm:items-center gap-4"
-            :class="{ 'opacity-70': g.status === 'bought' }">
-          <div class="sm:w-20 shrink-0">
-            <p class="num font-bold text-lg leading-none">{{ g.target_month ? monthShort(g.target_month) : '—' }}</p>
-            <p class="text-xs text-[var(--c-faint)]">{{ g.target_month?.slice(0, 4) }}</p>
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex flex-wrap items-center gap-2 mb-2">
-              <span class="font-semibold text-lg">{{ g.name }}</span>
-              <span class="text-xs px-2 py-0.5 rounded-full font-semibold" :style="{ background: CHIP[g.status].bg, color: CHIP[g.status].fg }">
-                {{ CHIP[g.status].label }}
-              </span>
+      <p v-if="!progress.length" class="card text-[var(--c-muted)]">No goals yet. Tap <strong>New goal</strong> to add the first thing you're saving for.</p>
+      <DataTable v-if="progress.length" :value="progress" dataKey="id" paginator :rows="10" :rowsPerPageOptions="[5, 10, 20]"
+                 paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown"
+                 :pageLinkSize="3" scrollable class="goals-table rounded-2xl overflow-hidden"
+                 :rowClass="(g) => (g.status === 'bought' ? 'opacity-60' : '')">
+        <Column header="Goal" style="min-width: 150px">
+          <template #body="{ data: g }">
+            <span class="font-semibold block">{{ g.name }}</span>
+            <span class="text-xs px-2 py-0.5 rounded-full font-semibold whitespace-nowrap inline-block mt-1" :style="{ background: CHIP[g.status].bg, color: CHIP[g.status].fg }">
+              {{ CHIP[g.status].label }}
+            </span>
+          </template>
+        </Column>
+        <Column header="Buy in" style="min-width: 90px">
+          <template #body="{ data: g }"><span class="num whitespace-nowrap">{{ g.target_month ? `${monthShort(g.target_month)} ${g.target_month.slice(0, 4)}` : '—' }}</span></template>
+        </Column>
+        <Column header="Cost" style="min-width: 80px">
+          <template #body="{ data: g }"><span class="num">{{ fmt(g.cost) }}</span></template>
+        </Column>
+        <Column header="Saved" style="min-width: 150px">
+          <template #body="{ data: g }">
+            <template v-if="g.status === 'bought'">
+              <span class="text-sm text-[var(--c-muted)] num">Bought {{ dayLabel(g.bought_on) }} for {{ fmt(g.price_paid) }}</span>
+            </template>
+            <template v-else>
+              <ProgressBar :value="g.progress" :tone="g.status === 'late' ? 'warn' : 'grow'" />
+              <span class="text-[13px] text-[var(--c-muted)] num">{{ fmt(g.share) }} of {{ fmt(g.cost) }}</span>
+            </template>
+          </template>
+        </Column>
+        <Column header="" style="min-width: 150px">
+          <template #body="{ data: g }">
+            <div class="flex gap-2 justify-end">
+              <button v-if="g.status === 'bought'" class="btn btn-ghost !min-h-[36px] !text-[13px]" @click="undoBuy(g)"><i class="pi pi-replay" /> Undo</button>
+              <button v-else class="btn !min-h-[36px] !text-[13px] whitespace-nowrap" :class="g.status === 'ready' ? 'btn-primary' : 'btn-ghost'" @click="editing = { ...g, mode: 'buy' }">
+                <i class="pi pi-shopping-bag" /> Bought
+              </button>
+              <button class="btn btn-ghost !min-h-[36px] !px-3" :aria-label="`Edit ${g.name}`" @click="editing = { ...g, mode: 'edit' }"><i class="pi pi-pencil" /></button>
             </div>
-            <ProgressBar :value="g.progress" :tone="g.status === 'late' ? 'warn' : 'grow'" />
-            <p class="text-sm text-[var(--c-muted)] mt-1.5 num">
-              <template v-if="g.status === 'bought'">Bought {{ dayLabel(g.bought_on) }} for {{ kes(g.price_paid) }}</template>
-              <template v-else>{{ fmt(g.share) }} of {{ fmt(g.cost) }}</template>
-            </p>
-          </div>
-          <div class="flex gap-2 shrink-0">
-            <button v-if="g.status === 'bought'" class="btn btn-ghost" @click="undoBuy(g)"><i class="pi pi-replay" /> Undo</button>
-            <button v-else class="btn" :class="g.status === 'ready' ? 'btn-primary' : 'btn-ghost'" @click="editing = { ...g, mode: 'buy' }">
-              <i class="pi pi-shopping-bag" /> Bought it
-            </button>
-            <button class="btn btn-ghost !px-3" :aria-label="`Edit ${g.name}`" @click="editing = { ...g, mode: 'edit' }"><i class="pi pi-pencil" /></button>
-          </div>
-        </li>
-      </ol>
+          </template>
+        </Column>
+      </DataTable>
     </section>
 
     <GoalDialog v-model:goal="editing" />
@@ -95,6 +107,8 @@ import { useBudgetStore } from '@/stores/budget'
 import { useGoalsStore } from '@/stores/goals'
 import { useGoalProgress } from '@/composables/useGoalProgress'
 import PotCard from '@/components/goals/PotCard.vue'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
 import GoalDialog from '@/components/goals/GoalDialog.vue'
 import DebtCard from '@/components/goals/DebtCard.vue'
 import DebtDialog from '@/components/goals/DebtDialog.vue'
