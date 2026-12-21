@@ -51,7 +51,7 @@
           <span class="label">Direction</span>
           <select id="tx-direction" v-model="form.direction" class="field">
             <option value="in">{{ selectedPot?.kind === 'debt' ? 'Pay toward it' : 'Put money in' }}</option>
-            <option value="out">Take money out</option>
+            <option value="out">{{ selectedPot?.kind === 'debt' ? 'Borrowed more' : 'Take money out' }}</option>
           </select>
         </label>
       </div>

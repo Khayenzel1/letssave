@@ -67,11 +67,9 @@
         Show only the {{ unsorted.length }} that need a category
       </label>
       <p v-if="dupCount" class="text-sm text-[var(--c-muted)] px-3 mb-2">{{ dupCount }} already saved earlier, so they're unticked.</p>
-      <p v-if="loanCount" class="text-sm text-[var(--c-muted)] px-3 mb-2">
-        {{ loanCount }} Fuliza loans are unticked: that money isn't income, and what you bought with it is already its own row.
-      </p>
-      <p v-if="repayCount" class="text-sm text-[var(--c-muted)] px-3 mb-2">
-        {{ repayCount }} Fuliza repayments go to {{ fulizaPot ? `your ${fulizaPot.name} pot` : 'a new Fuliza debt pot' }} as debt payments.
+      <p v-if="loanCount || repayCount" class="text-sm text-[var(--c-muted)] px-3 mb-2">
+        Fuliza goes to {{ fulizaPot ? `your ${fulizaPot.name} debt` : 'a new Fuliza debt' }}:
+        {{ loanCount }} loans add to what you owe, {{ repayCount }} repayments bring it down.
       </p>
 
       <ul class="flex flex-col">
@@ -99,7 +97,7 @@
             </optgroup>
             <optgroup label="Savings and debt">
               <option v-for="p in budget.pots" :key="p.id" :value="`p:${p.id}`">{{ r.kind === 'income' ? 'From' : 'To' }} {{ p.name }}</option>
-              <option v-if="!fulizaPot && r.kind !== 'income'" :value="NEW_FULIZA">To a new Fuliza debt pot</option>
+              <option v-if="!fulizaPot" :value="NEW_FULIZA">{{ r.kind === 'income' ? 'Borrowed: new Fuliza debt' : 'Paid: new Fuliza debt' }}</option>
             </optgroup>
             <option value="income">Income</option>
           </select>
@@ -165,7 +163,7 @@ const dupCount = computed(() => rows.value.filter((r) => r.dup).length)
 const loanCount = computed(() => rows.value.filter((r) => r.fuliza === 'loan').length)
 const repayCount = computed(() => rows.value.filter((r) => r.fuliza === 'repay').length)
 const NEW_FULIZA = 'new-fuliza'
-const fulizaPot = computed(() => budget.pots.find((p) => /fuliza/i.test(p.name)))
+const fulizaPot = computed(() => budget.pots.find((p) => p.kind === 'debt' && /fuliza/i.test(p.name)))
 
 async function review(parsed, from) {
   problem.value = ''
@@ -184,8 +182,7 @@ async function review(parsed, from) {
     .sort((a, b) => b.date.localeCompare(a.date))
     .map((r) => {
       const dup = known.includes(r.ref)
-      if (r.fuliza === 'loan') return { ...r, dup, on: false, target: '' }
-      if (r.fuliza === 'repay') return { ...r, dup, on: !dup, target: fulizaPot.value ? `p:${fulizaPot.value.id}` : NEW_FULIZA }
+      if (r.fuliza) return { ...r, dup, on: !dup, target: fulizaPot.value ? `p:${fulizaPot.value.id}` : NEW_FULIZA }
       return { ...r, dup, on: !dup, target: suggestTarget(r, ctx) }
     })
 }

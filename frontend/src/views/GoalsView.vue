@@ -12,7 +12,7 @@
     <section>
       <h2 class="text-xl font-bold mb-3">Savings & payments</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-        <PotCard v-for="p in budget.potsWithBalance" :key="p.id" :pot="p">
+        <PotCard v-for="p in savingsPots" :key="p.id" :pot="p">
           <div class="flex gap-2 mt-1">
             <button class="btn btn-ghost flex-1 !min-h-[40px] !px-2 !text-[13px] whitespace-nowrap" @click="move(p, 'in')">
               <i class="pi pi-plus text-xs" /> {{ p.kind === 'debt' ? 'Pay' : 'Add' }}
@@ -22,6 +22,29 @@
             </button>
           </div>
         </PotCard>
+      </div>
+    </section>
+
+    <!-- Debts -->
+    <section>
+      <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
+        <div>
+          <h2 class="text-xl font-bold">Debts</h2>
+          <p class="text-sm text-[var(--c-muted)] num">{{ debts.length ? `${kes(totalOwed)} owed in total` : 'Nothing tracked yet.' }}</p>
+        </div>
+        <button class="btn btn-ghost" @click="editingDebt = {}"><i class="pi pi-plus" /> Add a debt</button>
+      </div>
+      <div v-if="oldFuliza.length" class="card flex flex-col sm:flex-row sm:items-center gap-3 mb-3">
+        <p class="flex-1 text-sm">
+          {{ oldFuliza.length }} Fuliza rows you imported earlier are saved as income, spending or another pot.
+          Move them into {{ fulizaPot ? `your ${fulizaPot.name} debt` : 'a Fuliza debt' }} so loans add to what you owe and repayments bring it down?
+        </p>
+        <button class="btn btn-primary whitespace-nowrap" :disabled="fixing" @click="fixOldFuliza">
+          <i :class="fixing ? 'pi pi-spin pi-spinner' : 'pi pi-check'" /> Move them
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <DebtCard v-for="d in debts" :key="d.id" :debt="d" @log="(dir) => move(d, dir)" @edit="editingDebt = d" />
       </div>
     </section>
 
@@ -62,6 +85,7 @@
     </section>
 
     <GoalDialog v-model:goal="editing" />
+    <DebtDialog v-model:debt="editingDebt" />
   </div>
 </template>
 
@@ -72,6 +96,12 @@ import { useGoalsStore } from '@/stores/goals'
 import { useGoalProgress } from '@/composables/useGoalProgress'
 import PotCard from '@/components/goals/PotCard.vue'
 import GoalDialog from '@/components/goals/GoalDialog.vue'
+import DebtCard from '@/components/goals/DebtCard.vue'
+import DebtDialog from '@/components/goals/DebtDialog.vue'
+import { useToast } from 'primevue/usetoast'
+import { useTransactionsStore } from '@/stores/transactions'
+import { fulizaType } from '@/utils/mpesa'
+import { describeApiError } from '@/utils/apiError'
 import ProgressBar from '@/components/common/ProgressBar.vue'
 import { fmt, kes, dayLabel, monthShort } from '@/utils/format'
 
@@ -87,6 +117,44 @@ const budget = useBudgetStore()
 const goals = useGoalsStore()
 const progress = useGoalProgress()
 const editing = ref(null)
+const editingDebt = ref(null)
+const txs = useTransactionsStore()
+const toast = useToast()
+const fixing = ref(false)
+
+const savingsPots = computed(() => budget.potsWithBalance.filter((p) => p.kind !== 'debt'))
+const debts = computed(() => budget.potsWithBalance.filter((p) => p.kind === 'debt'))
+const owedOn = (d) => {
+  let paid = 0, borrowed = 0
+  for (const t of txs.items) if (t.kind === 'move' && t.pot_id === d.id) t.amount > 0 ? (paid += t.amount) : (borrowed -= t.amount)
+  return Math.max(0, (d.target || 0) + borrowed - paid)
+}
+const totalOwed = computed(() => debts.value.reduce((s, d) => s + owedOn(d), 0))
+const fulizaPot = computed(() => budget.pots.find((p) => p.kind === 'debt' && /fuliza/i.test(p.name)))
+
+/** Fuliza rows saved before debts existed: loans as income, repayments as spending or in another pot. */
+const oldFuliza = computed(() => txs.items.filter((t) => {
+  const type = fulizaType(t.party)
+  if (type === 'loan') return !(t.kind === 'move' && t.pot_id === fulizaPot.value?.id)
+  if (type === 'repay') return !(t.kind === 'move' && t.pot_id === fulizaPot.value?.id)
+  return false
+}))
+
+async function fixOldFuliza() {
+  fixing.value = true
+  try {
+    const pot = fulizaPot.value || await budget.addPot({ name: 'Fuliza', kind: 'debt', target: 0 })
+    for (const t of [...oldFuliza.value]) {
+      const amount = Math.abs(t.amount)
+      await txs.update(t.id, { kind: 'move', pot_id: pot.id, amount: fulizaType(t.party) === 'loan' ? -amount : amount })
+    }
+    toast.add({ severity: 'success', summary: 'Fuliza is now tracked as a debt', life: 4000 })
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Not all rows moved', detail: describeApiError(e), life: 6000 })
+  } finally {
+    fixing.value = false
+  }
+}
 
 const summary = computed(() => {
   const open = progress.value.filter((g) => g.status !== 'bought')
