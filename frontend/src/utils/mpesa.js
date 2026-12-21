@@ -216,6 +216,10 @@ export function parseCsv(text) {
  * by name, since ids differ per user. First match wins (so "UBER EATS" beats "UBER").
  */
 const KEYWORDS = [
+    // Subscriptions go to a fixed cost of the same name when you have one (checked before Uber Eats / Uber)
+    ['NETFLIX', { cat: /netflix/i }], ['UBER ONE', { cat: /uber one|uber eats sub/i }],
+    // Payments to KCB go to a KCB debt when you track one
+    ['KCB', { pot: /kcb/i }],
     ['UBER EATS', { cat: /eat/i }], ['GLOVO', { cat: /eat/i }], ['JUMIA FOOD', { cat: /eat/i }],
     ['KFC', { cat: /eat/i }], ['JAVA', { cat: /eat/i }], ['ARTCAFFE', { cat: /eat/i }],
     ['CHICKEN INN', { cat: /eat/i }], ['PIZZA', { cat: /eat/i }], ['KENCHIC', { cat: /eat/i }],
