@@ -63,10 +63,19 @@ export const useTransactionsStore = defineStore('transactions', () => {
         return create(rowRef && !/^(plan|goal):/.test(rowRef) ? { ...rest, ref: rowRef } : rest)
     }
 
-    async function bulkImport(rows) {
-        const res = await importTransactions(rows)
-        items.value.push(...res.data.data.transactions)
-        return res.data.data
+    /** Saves in batches: the API takes at most 1000 rows per call, and a year's statement has thousands. */
+    async function bulkImport(rows, onProgress) {
+        const total = { created: 0, skipped: 0, problems: [] }
+        for (let i = 0; i < rows.length; i += 500) {
+            const res = await importTransactions(rows.slice(i, i + 500))
+            const d = res.data.data
+            items.value.push(...d.transactions)
+            total.created += d.created
+            total.skipped += d.skipped
+            total.problems.push(...d.problems)
+            onProgress?.(Math.min(i + 500, rows.length), rows.length)
+        }
+        return total
     }
 
     return { items, loading, sorted, potBalances, inMonth, fetchAll, create, update, remove, restore, bulkImport }

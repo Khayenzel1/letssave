@@ -13,12 +13,18 @@ const num = (s) => parseFloat(String(s ?? '').replace(/[^\d.-]/g, '')) || 0
 /** "Customer Transfer to - 2547****123 JOHN DOE" -> "JOHN DOE" */
 export function partyFrom(details) {
     const d = String(details || '').replace(/\s+/g, ' ').trim()
-    const m = d.match(/\b(?:to|from)\b\s*-?\s*(?:\d+\s*-\s*)?(.+)$/i)
-    let p = m ? m[1] : d
+    if (/airtel money/i.test(d)) return 'AIRTEL MONEY'
+    // The payee follows the LAST "to -" / "from 123456 -": details can say "to" twice,
+    // e.g. "Customer Payment to Small Business to - JANE DOE"
+    const marks = [...d.matchAll(/\b(?:to|from|by)\b\s*(?:-|\d[\d*]*\s*-)\s*/gi)]
+    const m = marks.length ? null : d.match(/\b(?:to|from)\b\s*-?\s*(?:\d+\s*-\s*)?(.+)$/i)
+    let p = marks.length ? d.slice(marks.at(-1).index + marks.at(-1)[0].length) : m ? m[1] : d
     p = p.replace(/\b(acc\.?|account)\b.*$/i, '')
         .replace(/\b\d{2,}\*+\d+\b/g, '')
         .replace(/\b(?:254|0)7\d{8}\b/g, '')
         .replace(/\bvia API\b/gi, '')
+        .replace(/^bank\s+\d+\s*-\s*/i, '')          // "Bank 123456 - EQUITY BANK…"
+        .replace(/[\s-]*bank to customer\s*$/i, '')     // "…- Bank to Customer"
         .replace(/\s+/g, ' ')
         .replace(/^[\s\-–:,.]+|[\s\-–:,.]+$/g, '')
     return p || d
@@ -29,10 +35,17 @@ export function partyFrom(details) {
  * Fold each fee into the payment it came with (as the SMS import does), so one
  * receipt is one transaction; any other repeat of a receipt gets a suffix.
  */
+/**
+ * Fuliza is an overdraft: "OverDraft of Credit Party" is the loan arriving and
+ * "OD Loan Repayment" is paying it back. The purchase it paid for is already its
+ * own row, so counting either would double up. They come back marked, unticked.
+ */
+export const isFulizaLoan = (details) => /overdraft of credit|\bOD Loan Repayment\b|fuliza.*(repay|loan)/i.test(details || '')
+
 function mergeSameReceipt(rows) {
     const isFee = (r) => /charge|fee/i.test(r.raw)
     const main = new Map()
-    for (const r of rows) if (!isFee(r) && !main.has(r.ref)) main.set(r.ref, r)
+    for (const r of rows) if (!isFee(r) && r.kind === 'expense' && !main.has(r.ref)) main.set(r.ref, r)
     const out = []
     const seen = new Map()
     for (const r of rows) {
@@ -137,7 +150,11 @@ export function parseStatementText(text) {
             amount: Math.abs(amount), kind: amount < 0 ? 'expense' : 'income', raw: m[3].slice(0, 200),
         })
     }
-    return mergeSameReceipt(out)
+    return markFuliza(mergeSameReceipt(out))
+}
+
+function markFuliza(rows) {
+    return rows.map((r) => (isFulizaLoan(r.raw) ? { ...r, fuliza: true } : r))
 }
 
 function csvRows(text) {
@@ -180,7 +197,7 @@ export function parseCsv(text) {
             date, party: partyFrom(details), amount: Math.abs(amount),
             kind: amount < 0 ? 'expense' : 'income', raw: details.slice(0, 200),
         }
-    }).filter(Boolean))
+    }).filter(Boolean)).map((r) => (isFulizaLoan(r.raw) ? { ...r, fuliza: true } : r))
 }
 
 /**

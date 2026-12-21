@@ -62,23 +62,30 @@
           <i :class="sorting ? 'pi pi-spin pi-spinner' : 'pi pi-sparkles'" /> Sort {{ unsorted.length }} with AI
         </button>
       </div>
+      <label v-if="unsorted.length" class="flex items-center gap-2 text-sm px-3 mb-3 w-fit cursor-pointer">
+        <input id="import-only-unsorted" v-model="onlyUnsorted" type="checkbox" class="w-4 h-4 accent-[var(--c-grow)]">
+        Show only the {{ unsorted.length }} that need a category
+      </label>
       <p v-if="dupCount" class="text-sm text-[var(--c-muted)] px-3 mb-2">{{ dupCount }} already saved earlier, so they're unticked.</p>
+      <p v-if="fulizaCount" class="text-sm text-[var(--c-muted)] px-3 mb-2">
+        {{ fulizaCount }} Fuliza loan and repayment rows are unticked: what you bought with Fuliza is already listed as its own row, so counting these too would double it.
+      </p>
 
       <ul class="flex flex-col">
-        <li v-for="(r, i) in rows" :key="r.ref + i"
+        <li v-for="r in shownRows" :key="r.ref"
             class="grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,220px)] gap-x-3 gap-y-2 items-center px-3 py-3 border-t border-[var(--c-border-soft)]"
             :class="{ 'opacity-50': !r.on }">
-          <input :id="`import-on-${i}`" v-model="r.on" type="checkbox" class="w-5 h-5 accent-[var(--c-grow)]" :aria-label="`Save ${r.party}`">
-          <label :for="`import-on-${i}`" class="min-w-0 cursor-pointer">
+          <input :id="`import-on-${r.ref}`" v-model="r.on" type="checkbox" class="w-5 h-5 accent-[var(--c-grow)]" :aria-label="`Save ${r.party}`">
+          <label :for="`import-on-${r.ref}`" class="min-w-0 cursor-pointer">
             <span class="flex justify-between gap-2">
               <span class="font-medium truncate">{{ r.party }}</span>
               <span class="num font-semibold whitespace-nowrap" :class="r.kind === 'income' ? 'text-[var(--c-grow)]' : ''">
                 {{ r.kind === 'income' ? '+' : '−' }}{{ fmt(r.amount) }}
               </span>
             </span>
-            <span class="block text-[13px] text-[var(--c-faint)]">{{ dayLabel(r.date) }} · {{ r.ref }}<template v-if="r.dup"> · already saved</template></span>
+            <span class="block text-[13px] text-[var(--c-faint)]">{{ dayLabel(r.date) }} · {{ r.ref }}<template v-if="r.dup"> · already saved</template><template v-if="r.fuliza"> · Fuliza loan</template></span>
           </label>
-          <select :id="`import-target-${i}`" v-model="r.target" class="field col-span-2 sm:col-span-1 !min-h-[40px] !py-2"
+          <select :id="`import-target-${r.ref}`" v-model="r.target" class="field col-span-2 sm:col-span-1 !min-h-[40px] !py-2"
                   :class="{ '!border-[var(--c-warn)]': r.on && !r.target }" :aria-label="`Category for ${r.party}`">
             <option value="">Needs a category</option>
             <optgroup label="Spending">
@@ -102,7 +109,8 @@
         </label>
         <button class="btn btn-ghost" @click="rows = []">Clear</button>
         <button class="btn btn-primary" :disabled="!selected.length || saving" @click="save">
-          <i :class="saving ? 'pi pi-spin pi-spinner' : 'pi pi-check'" /> Save {{ selected.length }}
+          <i :class="saving ? 'pi pi-spin pi-spinner' : 'pi pi-check'" />
+          {{ progress ? `Saving ${progress}` : `Save ${selected.length}` }}
         </button>
       </div>
     </section>
@@ -139,6 +147,9 @@ const pdfPassword = ref('')
 const reading = ref(false)
 const sorting = ref(false)
 const saving = ref(false)
+const progress = ref('')
+const onlyUnsorted = ref(false)
+const shownRows = computed(() => (onlyUnsorted.value ? rows.value.filter((r) => r.on && !r.target) : rows.value))
 const learn = ref(true)
 const problem = ref('')
 const rows = ref([])
@@ -147,6 +158,7 @@ const source = ref('sms')
 const selected = computed(() => rows.value.filter((r) => r.on))
 const unsorted = computed(() => rows.value.filter((r) => r.on && !r.target))
 const dupCount = computed(() => rows.value.filter((r) => r.dup).length)
+const fulizaCount = computed(() => rows.value.filter((r) => r.fuliza).length)
 
 async function review(parsed, from) {
   problem.value = ''
@@ -165,7 +177,7 @@ async function review(parsed, from) {
     .sort((a, b) => b.date.localeCompare(a.date))
     .map((r) => {
       const dup = known.includes(r.ref)
-      return { ...r, dup, on: !dup, target: suggestTarget(r, ctx) }
+      return { ...r, dup, on: !dup && !r.fuliza, target: r.fuliza ? '' : suggestTarget(r, ctx) }
     })
 }
 
@@ -231,7 +243,9 @@ function toPayload(r) {
 async function save() {
   saving.value = true
   try {
-    const result = await txs.bulkImport(selected.value.map(toPayload))
+    const result = await txs.bulkImport(selected.value.map(toPayload), (done, all) => {
+      progress.value = `${done} of ${all}`
+    })
     if (learn.value) await budget.refreshRules()
     toast.add({
       severity: 'success', summary: `Saved ${result.created} transactions`,
@@ -248,6 +262,7 @@ async function save() {
     toast.add({ severity: 'error', summary: 'Not saved', detail: describeApiError(e), life: 6000 })
   } finally {
     saving.value = false
+    progress.value = ''
   }
 }
 </script>
