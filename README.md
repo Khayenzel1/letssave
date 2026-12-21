@@ -53,7 +53,7 @@ Locally the API uses SQLite (`backend/instance/letssave.db`) unless `DATABASE_UR
 
 ### 1. Database on Neon
 
-1. In [Neon](https://neon.tech), create a project (pick the region closest to your Render region, e.g. AWS Frankfurt).
+1. In [Neon](https://neon.tech), create a project (this one is in AWS US East 2 (Ohio), and render.yaml puts the API in Render's Ohio region to match).
 2. On the project dashboard, click **Connect** and copy the connection string (`postgresql://…neon.tech/neondb?sslmode=require…`).
 
 The API creates its tables on first start, so there's nothing to set up in the database. To look at the data, use Neon's **Tables** view or SQL editor.
