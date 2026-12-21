@@ -18,9 +18,34 @@ export function partyFrom(details) {
     p = p.replace(/\b(acc\.?|account)\b.*$/i, '')
         .replace(/\b\d{2,}\*+\d+\b/g, '')
         .replace(/\b(?:254|0)7\d{8}\b/g, '')
+        .replace(/\bvia API\b/gi, '')
         .replace(/\s+/g, ' ')
-        .trim()
+        .replace(/^[\s\-–:,.]+|[\s\-–:,.]+$/g, '')
     return p || d
+}
+
+/**
+ * Statements list a transfer's fee as its own row with the same receipt number.
+ * Fold each fee into the payment it came with (as the SMS import does), so one
+ * receipt is one transaction; any other repeat of a receipt gets a suffix.
+ */
+function mergeSameReceipt(rows) {
+    const isFee = (r) => /charge|fee/i.test(r.raw)
+    const main = new Map()
+    for (const r of rows) if (!isFee(r) && !main.has(r.ref)) main.set(r.ref, r)
+    const out = []
+    const seen = new Map()
+    for (const r of rows) {
+        const parent = main.get(r.ref)
+        if (isFee(r) && r.kind === 'expense' && parent && parent !== r && parent.kind === 'expense') {
+            parent.amount = Math.round((parent.amount + r.amount) * 100) / 100
+            continue
+        }
+        const n = (seen.get(r.ref) || 0) + 1
+        seen.set(r.ref, n)
+        out.push(n === 1 ? r : { ...r, ref: `${r.ref}-${n}` })
+    }
+    return out
 }
 
 /** Same rule key the backend learns with: upper case, no digits or masks. */
@@ -112,7 +137,7 @@ export function parseStatementText(text) {
             amount: Math.abs(amount), kind: amount < 0 ? 'expense' : 'income', raw: m[3].slice(0, 200),
         })
     }
-    return out
+    return mergeSameReceipt(out)
 }
 
 function csvRows(text) {
@@ -144,7 +169,7 @@ export function parseCsv(text) {
     const iRef = col('receipt'), iTime = col('completion', 'date'), iDet = col('details', 'description', 'narration')
     const iStatus = col('status'), iIn = col('paid in', 'credit'), iOut = col('withdrawn', 'debit'), iAmt = col('amount')
 
-    return rows.slice(hi + 1).map((r) => {
+    return mergeSameReceipt(rows.slice(hi + 1).map((r) => {
         if (iStatus >= 0 && /fail/i.test(r[iStatus] || '')) return null
         const amount = iAmt >= 0 ? num(r[iAmt]) : num(r[iIn]) - Math.abs(num(r[iOut]))
         const date = normDate(r[iTime])
@@ -155,7 +180,7 @@ export function parseCsv(text) {
             date, party: partyFrom(details), amount: Math.abs(amount),
             kind: amount < 0 ? 'expense' : 'income', raw: details.slice(0, 200),
         }
-    }).filter(Boolean)
+    }).filter(Boolean))
 }
 
 /**

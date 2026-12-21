@@ -12,21 +12,26 @@ export class PdfPasswordError extends Error {}
 
 export async function pdfText(file, password) {
     const data = new Uint8Array(await file.arrayBuffer())
-    let doc
+    // pdf.js 6 releases a document through its loading task (the document has no destroy() any more)
+    const task = pdfjs.getDocument({ data, password: password || undefined })
     try {
-        doc = await pdfjs.getDocument({ data, password: password || undefined }).promise
-    } catch (e) {
-        if (e?.name === 'PasswordException') {
-            throw new PdfPasswordError(password ? 'That password is wrong.' : 'This statement needs its password.')
+        let doc
+        try {
+            doc = await task.promise
+        } catch (e) {
+            if (e?.name === 'PasswordException') {
+                throw new PdfPasswordError(password ? 'That password is wrong.' : 'This statement needs its password.')
+            }
+            throw e
         }
-        throw e
+        const pages = []
+        for (let i = 1; i <= doc.numPages; i++) {
+            const page = await doc.getPage(i)
+            const content = await page.getTextContent()
+            pages.push(content.items.map((it) => it.str).join(' '))
+        }
+        return pages.join('\n')
+    } finally {
+        task.destroy().catch(() => {})
     }
-    const pages = []
-    for (let i = 1; i <= doc.numPages; i++) {
-        const page = await doc.getPage(i)
-        const content = await page.getTextContent()
-        pages.push(content.items.map((it) => it.str).join(' '))
-    }
-    await doc.destroy()
-    return pages.join('\n')
 }
