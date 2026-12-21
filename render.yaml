@@ -1,5 +1,5 @@
 # Render blueprint for the API. In Render: New > Blueprint > pick this repo.
-# It creates the Flask web service and a Postgres database and wires DATABASE_URL.
+# The database is on Neon: paste its connection string as DATABASE_URL when Render asks.
 services:
   - type: web
     name: letssave-api
@@ -17,14 +17,9 @@ services:
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
-        fromDatabase:
-          name: letssave-db
-          property: connectionString
+        sync: false
       - key: CORS_ORIGINS
         value: https://khayenzel1.github.io
       - key: ANTHROPIC_API_KEY
         sync: false
 
-databases:
-  - name: letssave-db
-    plan: free

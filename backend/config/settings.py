@@ -11,13 +11,15 @@ class Config:
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(days=30)
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # Render gives postgresql:// - force the psycopg3 driver
+    # Neon/Render give postgresql:// - force the psycopg3 driver
     _db_url = os.getenv("DATABASE_URL", "sqlite:///letssave.db")
     if _db_url.startswith("postgres://"):
         _db_url = _db_url.replace("postgres://", "postgresql+psycopg://", 1)
     elif _db_url.startswith("postgresql://"):
         _db_url = _db_url.replace("postgresql://", "postgresql+psycopg://", 1)
     SQLALCHEMY_DATABASE_URI = _db_url
+    # Neon suspends when idle and drops connections: test each one before use
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 280}
 
     # Comma-separated list of frontend origins allowed to call the API.
     # "*" is fine for local work; set it to your GitHub Pages origin in production.

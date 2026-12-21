@@ -23,7 +23,7 @@ A dark-themed budgeting app for a Kenyan salary: payday plan, spending limits, s
 |---|---|
 | Frontend (`/frontend`) | Vue 3, Vite, Pinia, Vue Router, Tailwind v4, PrimeVue 4, Chart.js, pdf.js |
 | Backend (`/backend`) | Flask, SQLAlchemy, Flask-JWT-Extended, Flask-Bcrypt, Flasgger, Anthropic SDK |
-| Hosting | GitHub Pages (frontend), Render web service + Postgres (API) |
+| Hosting | GitHub Pages (frontend), Render web service (API), Neon Postgres (database) |
 
 ## Run locally
 
@@ -51,15 +51,22 @@ Locally the API uses SQLite (`backend/instance/letssave.db`) unless `DATABASE_UR
 
 ## Deploy
 
-### 1. API on Render
+### 1. Database on Neon
 
-1. In Render, choose **New → Blueprint** and pick this repo. `render.yaml` creates the `letssave-api` web service and the `letssave-db` Postgres database, and generates the secret keys.
-2. When asked, set `ANTHROPIC_API_KEY` (or leave it empty to keep the AI features off).
+1. In [Neon](https://neon.tech), create a project (pick the region closest to your Render region, e.g. AWS Frankfurt).
+2. On the project dashboard, click **Connect** and copy the connection string (`postgresql://…neon.tech/neondb?sslmode=require…`).
+
+The API creates its tables on first start, so there's nothing to set up in the database. To look at the data, use Neon's **Tables** view or SQL editor.
+
+### 2. API on Render
+
+1. In Render, choose **New → Blueprint** and pick this repo. `render.yaml` creates the `letssave-api` web service and generates the secret keys.
+2. When asked, paste the Neon string into `DATABASE_URL`. Set `ANTHROPIC_API_KEY` too, or leave it empty to keep the AI features off.
 3. Once it's live, open `https://<your-service>.onrender.com/api/health`. It should say `OK`.
 
-Notes on the free plan: the service sleeps when idle, so the first request after a while takes up to a minute (the app shows a "waking up" message). Free Postgres databases expire after a set period, so check Render's current limits and download a backup from **Settings → Your data** now and then.
+On the free plan the service sleeps when idle, so the first request after a while takes up to a minute (the app shows a "waking up" message). Download a backup from **Settings → Your data** now and then.
 
-### 2. Frontend on GitHub Pages
+### 3. Frontend on GitHub Pages
 
 1. In the repo, go to **Settings → Pages** and set **Source** to **GitHub Actions**.
 2. If the Render URL isn't `https://letssave-api.onrender.com`, go to **Settings → Secrets and variables → Actions → Variables** and add `API_URL` = `https://<your-service>.onrender.com/api`.
