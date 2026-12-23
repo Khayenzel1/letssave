@@ -15,7 +15,7 @@ export function useMonthStats(month) {
         const m = unref(month)
         const rows = txs.inMonth(m)
         const byCategory = {}
-        let variable = 0, fixed = 0, income = 0, saved = 0, uncategorised = 0
+        let variable = 0, fixed = 0, income = 0, saved = 0, debtPaid = 0, uncategorised = 0
 
         for (const t of rows) {
             if (t.kind === 'expense') {
@@ -27,7 +27,9 @@ export function useMonthStats(month) {
             } else if (t.kind === 'income') {
                 income += t.amount
             } else if (t.kind === 'move' && t.amount > 0) {
-                saved += t.amount
+                // Paying a debt isn't saving
+                if (budget.potById[t.pot_id]?.kind === 'debt') debtPaid += t.amount
+                else saved += t.amount
             }
         }
 
@@ -43,6 +45,7 @@ export function useMonthStats(month) {
             fixed,
             income,
             saved,
+            debtPaid,
             uncategorised,
             budget: budgetTotal,
             left: budgetTotal - variable,
@@ -107,7 +110,7 @@ export function usePeriodStats(period) {
 
         const rows = txs.items.filter((t) => t.date >= from && t.date <= to)
         const byCategory = {}
-        let variable = 0, fixed = 0, income = 0, saved = 0, uncategorised = 0
+        let variable = 0, fixed = 0, income = 0, saved = 0, debtPaid = 0, uncategorised = 0
         for (const t of rows) {
             if (t.kind === 'expense') {
                 const cat = budget.categoryById[t.category_id]
@@ -118,12 +121,14 @@ export function usePeriodStats(period) {
             } else if (t.kind === 'income') {
                 income += t.amount
             } else if (t.kind === 'move' && t.amount > 0) {
-                saved += t.amount
+                // Paying a debt isn't saving
+                if (budget.potById[t.pot_id]?.kind === 'debt') debtPaid += t.amount
+                else saved += t.amount
             }
         }
         const budgetTotal = Math.round(budget.variableBudget * scale)
         return {
-            from, to, scale, rows, byCategory, variable, fixed, income, saved, uncategorised,
+            from, to, scale, rows, byCategory, variable, fixed, income, saved, debtPaid, uncategorised,
             budget: budgetTotal,
             fixedBudget: Math.round(budget.fixedBudget * scale),
             left: budgetTotal - variable,

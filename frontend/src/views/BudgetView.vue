@@ -72,7 +72,8 @@
       <div class="card">
         <p class="text-sm text-[var(--c-muted)]">Received · saved</p>
         <p class="num text-2xl font-bold mt-1"><span class="text-[var(--c-grow)]">{{ fmt(stats.income) }}</span> · {{ fmt(stats.saved) }}</p>
-        <p class="text-[13px] text-[var(--c-faint)] mt-3">Income logged and money moved into pots {{ periodWord }}</p>
+        <p v-if="stats.debtPaid" class="mt-2 text-sm text-[var(--c-muted)]">Debt paid <span class="num font-semibold text-[var(--c-text)]">{{ fmt(stats.debtPaid) }}</span></p>
+        <p class="text-[13px] text-[var(--c-faint)] mt-3">Income logged and money moved into savings {{ periodWord }}</p>
       </div>
     </section>
 

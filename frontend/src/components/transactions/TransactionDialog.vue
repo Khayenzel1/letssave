@@ -109,7 +109,7 @@ const emit = defineEmits(['update:visible'])
 const KINDS = [
   { value: 'expense', label: 'Spent' },
   { value: 'income',  label: 'Received' },
-  { value: 'move',    label: 'Savings' },
+  { value: 'move',    label: 'Savings / debt' },
 ]
 
 const budget = useBudgetStore()
