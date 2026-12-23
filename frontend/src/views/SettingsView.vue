@@ -90,17 +90,21 @@
     <!-- Rules -->
     <section class="card">
       <h2 class="text-lg font-bold">Remembered M-Pesa payees</h2>
-      <p class="text-sm text-[var(--c-muted)] mb-3">Learned from your imports. Forget one to choose again next time.</p>
-      <p v-if="!budget.rules.length" class="text-sm text-[var(--c-faint)]">None yet.</p>
+      <p class="text-sm text-[var(--c-muted)] mb-3">{{ showAllPayees ? 'Everyone learned from your imports.' : 'People and shops you\'ve sent money to more than 3 times.' }} Forget one to choose again next time.</p>
+      <p v-if="!payees.length" class="text-sm text-[var(--c-faint)]">{{ budget.rules.length ? 'Nobody that often yet.' : 'None yet.' }}</p>
       <ul class="flex flex-col">
-        <li v-for="r in budget.rules" :key="r.id" class="flex items-center gap-3 py-2 border-t border-[var(--c-border-soft)] first:border-0">
+        <li v-for="r in payees" :key="r.id" class="flex items-center gap-3 py-2 border-t border-[var(--c-border-soft)] first:border-0">
           <span class="flex-1 min-w-0 truncate">{{ r.pattern }}</span>
+          <span class="num text-xs text-[var(--c-faint)] whitespace-nowrap">{{ r.sent }}×</span>
           <span class="text-sm text-[var(--c-muted)] truncate">{{ ruleTarget(r.target) }}</span>
           <button class="w-9 h-9 rounded-lg hover:bg-[var(--c-hover)] cursor-pointer" :aria-label="`Forget ${r.pattern}`" @click="budget.forgetRule(r.id)">
             <i class="pi pi-times text-xs" />
           </button>
         </li>
       </ul>
+      <button v-if="budget.rules.length > frequentPayees.length" class="btn btn-ghost !min-h-[40px] mt-3" @click="showAllPayees = !showAllPayees">
+        {{ showAllPayees ? 'Show only frequent' : `Show all ${budget.rules.length}` }}
+      </button>
     </section>
 
     <!-- Account -->
@@ -151,7 +155,7 @@
 
 <script setup>
 import PasswordInput from '@/components/common/PasswordInput.vue'
-import { ref, reactive, watch } from 'vue'
+import { ref, reactive, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Dialog from 'primevue/dialog'
 import { useToast } from 'primevue/usetoast'
@@ -162,6 +166,7 @@ import { useTransactionsStore } from '@/stores/transactions'
 import { changePassword, exportData, importData, resetData, deleteAccount } from '@/services/api'
 import { describeApiError } from '@/utils/apiError'
 import { fmt, todayISO } from '@/utils/format'
+import { normaliseParty } from '@/utils/mpesa'
 import CategoryDialog from '@/components/budget/CategoryDialog.vue'
 
 const authStore = useAuthStore()
@@ -175,6 +180,22 @@ const busy = ref(null)
 const editingCategory = ref(null)
 const deleteOpen = ref(false)
 const deletePassword = ref('')
+
+// Remembered payees with how many times money went to them (not money received or borrowed), most often first.
+// Only the list is shortened: imports still use every remembered payee.
+const showAllPayees = ref(false)
+const allPayees = computed(() => {
+  const sent = {}
+  for (const t of txs.items) {
+    if (t.kind === 'income' || t.amount <= 0) continue
+    const key = normaliseParty(t.party)
+    sent[key] = (sent[key] || 0) + 1
+  }
+  return budget.rules.map((r) => ({ ...r, sent: sent[r.pattern] || 0 }))
+    .sort((a, b) => b.sent - a.sent || a.pattern.localeCompare(b.pattern))
+})
+const frequentPayees = computed(() => allPayees.value.filter((r) => r.sent > 3))
+const payees = computed(() => (showAllPayees.value ? allPayees.value : frequentPayees.value))
 
 const money = reactive({ ...budget.settings })
 const profile = reactive({ username: authStore.user?.username || '', email: authStore.user?.email || '' })
