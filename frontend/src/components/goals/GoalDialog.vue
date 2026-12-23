@@ -3,9 +3,7 @@
           @update:visible="(v) => !v && emit('update:goal', null)">
     <form class="flex flex-col gap-4" @submit.prevent="save">
       <template v-if="mode === 'buy'">
-        <p class="text-sm text-[var(--c-muted)]">
-          The price comes out of your goals fund. You can undo this later.
-        </p>
+        <p class="text-sm text-[var(--c-muted)]">It moves to the Achieved tab. You can undo this later.</p>
         <div class="grid grid-cols-2 gap-3">
           <label class="block">
             <span class="label">Price paid (KES)</span>
@@ -16,7 +14,13 @@
             <input id="goal-date" v-model="form.date" type="date" class="field" required>
           </label>
         </div>
-        <p v-if="short > 0" class="text-sm text-[var(--c-warn)]">
+        <label class="flex items-start gap-2 text-sm cursor-pointer">
+          <input id="goal-from-fund" v-model="form.from_fund" type="checkbox" class="w-4 h-4 mt-0.5 accent-[var(--c-grow)]">
+          <span>Take the price out of the goals fund
+            <span class="block text-[13px] text-[var(--c-faint)]">Untick if you paid with other money and logged it as spending.</span>
+          </span>
+        </label>
+        <p v-if="form.from_fund && short > 0" class="text-sm text-[var(--c-warn)]">
           The goals fund is {{ kes(short) }} short. Buying now takes it below zero.
         </p>
       </template>
@@ -83,6 +87,7 @@ watch(() => props.goal, (g) => {
     name: g.name || '', cost: g.cost != null ? String(g.cost) : '', target_month: g.target_month || '',
     price: g.cost != null ? String(g.cost) : '', date: todayISO(),
   })
+  form.from_fund = short.value <= 0 // the fund can't have paid for it if it doesn't hold enough
   problem.value = ''
 })
 
@@ -91,7 +96,7 @@ async function save() {
   problem.value = ''
   try {
     if (mode.value === 'buy') {
-      await goals.buy(props.goal.id, { price: String(form.price).replace(/,/g, ''), date: form.date })
+      await goals.buy(props.goal.id, { price: String(form.price).replace(/,/g, ''), date: form.date, from_fund: form.from_fund })
     } else {
       const data = { name: form.name, cost: String(form.cost).replace(/,/g, ''), target_month: form.target_month || null }
       if (mode.value === 'edit') await goals.save(props.goal.id, data)

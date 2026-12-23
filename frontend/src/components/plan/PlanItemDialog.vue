@@ -20,6 +20,12 @@
         </label>
       </div>
       <p class="text-[13px] text-[var(--c-faint)]">Ticking an item that moves money adds the amount to that pot.</p>
+      <label v-if="item?.id && form.pot_id && (!item.done || item.paid_elsewhere)" class="flex items-start gap-2 text-sm cursor-pointer">
+        <input id="plan-paid-elsewhere" v-model="form.paid_elsewhere" type="checkbox" class="w-4 h-4 mt-0.5 accent-[var(--c-grow)]">
+        <span>Already paid
+          <span class="block text-[13px] text-[var(--c-faint)]">Ticks it off without moving the money again, for something you've logged yourself.</span>
+        </span>
+      </label>
       <p v-if="problem" class="text-sm text-[var(--c-over)]">{{ problem }}</p>
       <div class="flex justify-between gap-2">
         <button v-if="item?.id" type="button" class="btn btn-danger" @click="remove"><i class="pi pi-trash" /> Delete</button>
@@ -47,7 +53,7 @@ const problem = ref('')
 
 watch(() => props.item, (i) => {
   if (!i) return
-  Object.assign(form, { label: i.label || '', amount: i.amount != null ? String(i.amount) : '', pot_id: i.pot_id ?? null })
+  Object.assign(form, { label: i.label || '', amount: i.amount != null ? String(i.amount) : '', pot_id: i.pot_id ?? null, paid_elsewhere: !!i.paid_elsewhere })
   problem.value = ''
 })
 
@@ -56,7 +62,7 @@ async function save() {
   problem.value = ''
   const data = { label: form.label, amount: String(form.amount || 0).replace(/,/g, ''), pot_id: form.pot_id }
   try {
-    if (props.item.id) await plan.save(props.item.id, data)
+    if (props.item.id) await plan.save(props.item.id, { ...data, paid_elsewhere: form.paid_elsewhere && !!form.pot_id })
     else await plan.add({ ...data, month: props.item.month })
     emit('update:item', null)
   } catch (e) {

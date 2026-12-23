@@ -60,6 +60,7 @@ def create_app(config_object=Config):
 # to a table after it was first created are added here (both SQLite and Postgres).
 NEW_COLUMNS = {
     "challenges": {"flat": "BOOLEAN DEFAULT FALSE"},
+    "plan_items": {"paid_elsewhere": "BOOLEAN DEFAULT FALSE"},
     "budget_settings": {"salary_day": "INTEGER DEFAULT 25", "pay_dates": "JSON"},
 }
 

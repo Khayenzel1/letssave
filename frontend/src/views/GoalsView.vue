@@ -8,6 +8,10 @@
       <button class="btn btn-primary" @click="editing = { mode: 'new' }"><i class="pi pi-plus" /> New goal</button>
     </div>
 
+    <SelectButton v-model="tab" :options="tabs" optionLabel="label" optionValue="value" :allowEmpty="false" aria-label="Show" class="self-start -mt-2" />
+
+    <AchievedSection v-if="tab === 'achieved'" @undo-goal="undoBuy" @borrow="(d) => move(d, 'out')" @edit-debt="editingDebt = $event" />
+    <template v-else>
     <!-- Pots -->
     <section>
       <h2 class="text-xl font-bold mb-3">Savings & payments</h2>
@@ -48,7 +52,7 @@
       <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
         <div>
           <h2 class="text-xl font-bold">Debts</h2>
-          <p class="text-sm text-[var(--c-muted)] num">{{ debtRows.length ? `${kes(totalOwed)} owed in total` : 'Nothing tracked yet.' }}</p>
+          <p class="text-sm text-[var(--c-muted)] num">{{ debtRows.length ? `${kes(totalOwed)} owed in total` : clearedCount ? 'Nothing owed. Cleared debts are in the Achieved tab.' : 'Nothing tracked yet.' }}</p>
         </div>
         <button class="btn btn-ghost" @click="editingDebt = {}"><i class="pi pi-plus" /> Add a debt</button>
       </div>
@@ -108,11 +112,10 @@
     <section>
       <h2 class="text-xl font-bold mb-1">What you're saving for</h2>
       <p class="text-sm text-[var(--c-muted)] mb-4">The goals fund pays for these in date order: the earliest goal gets money first.</p>
-      <p v-if="!progress.length" class="card text-[var(--c-muted)]">No goals yet. Tap <strong>New goal</strong> to add the first thing you're saving for.</p>
+      <p v-if="!progress.length" class="card text-[var(--c-muted)]">{{ goals.bought.length ? 'Nothing left on the list.' : 'No goals yet.' }} Tap <strong>New goal</strong> to add something to save for.</p>
       <DataTable v-if="progress.length" :value="progress" dataKey="id" paginator :rows="10" :rowsPerPageOptions="[5, 10, 20]"
                  paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown"
-                 :pageLinkSize="3" scrollable class="goals-table rounded-2xl overflow-hidden"
-                 :rowClass="(g) => (g.status === 'bought' ? 'opacity-60' : '')">
+                 :pageLinkSize="3" scrollable class="goals-table rounded-2xl overflow-hidden">
         <Column header="Goal" style="min-width: 150px">
           <template #body="{ data: g }">
             <span class="font-semibold block">{{ g.name }}</span>
@@ -129,20 +132,14 @@
         </Column>
         <Column header="Saved" style="min-width: 150px">
           <template #body="{ data: g }">
-            <template v-if="g.status === 'bought'">
-              <span class="text-sm text-[var(--c-muted)] num">Bought {{ dayLabel(g.bought_on) }} for {{ fmt(g.price_paid) }}</span>
-            </template>
-            <template v-else>
-              <ProgressBar :value="g.progress" :tone="g.status === 'late' ? 'warn' : 'grow'" />
-              <span class="text-[13px] text-[var(--c-muted)] num">{{ fmt(g.share) }} of {{ fmt(g.cost) }}</span>
-            </template>
+            <ProgressBar :value="g.progress" :tone="g.status === 'late' ? 'warn' : 'grow'" />
+            <span class="text-[13px] text-[var(--c-muted)] num">{{ fmt(g.share) }} of {{ fmt(g.cost) }}</span>
           </template>
         </Column>
         <Column header="" style="min-width: 150px">
           <template #body="{ data: g }">
             <div class="flex gap-2 justify-end">
-              <button v-if="g.status === 'bought'" class="btn btn-ghost !min-h-[36px] !text-[13px]" @click="undoBuy(g)"><i class="pi pi-replay" /> Undo</button>
-              <button v-else class="btn !min-h-[36px] !text-[13px] whitespace-nowrap" :class="g.status === 'ready' ? 'btn-primary' : 'btn-ghost'" @click="editing = { ...g, mode: 'buy' }">
+              <button class="btn !min-h-[36px] !text-[13px] whitespace-nowrap" :class="g.status === 'ready' ? 'btn-primary' : 'btn-ghost'" @click="editing = { ...g, mode: 'buy' }">
                 <i class="pi pi-shopping-bag" /> Bought
               </button>
               <button class="btn btn-ghost !min-h-[36px] !px-3" :aria-label="`Edit ${g.name}`" @click="editing = { ...g, mode: 'edit' }"><i class="pi pi-pencil" /></button>
@@ -151,6 +148,8 @@
         </Column>
       </DataTable>
     </section>
+
+    </template>
 
     <GoalDialog v-model:goal="editing" />
     <DebtDialog v-model:debt="editingDebt" />
@@ -162,8 +161,11 @@ import { ref, computed, inject } from 'vue'
 import { useBudgetStore } from '@/stores/budget'
 import { useGoalsStore } from '@/stores/goals'
 import { useGoalProgress } from '@/composables/useGoalProgress'
+import SelectButton from 'primevue/selectbutton'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
+import { useDebts } from '@/composables/useDebts'
+import AchievedSection from '@/components/goals/AchievedSection.vue'
 import GoalDialog from '@/components/goals/GoalDialog.vue'
 import DebtDialog from '@/components/goals/DebtDialog.vue'
 import ChallengeSection from '@/components/goals/ChallengeSection.vue'
@@ -175,7 +177,6 @@ import ProgressBar from '@/components/common/ProgressBar.vue'
 import { fmt, kes, dayLabel, monthShort, pct } from '@/utils/format'
 
 const CHIP = {
-  bought: { label: 'Bought',          bg: 'var(--c-hover)', fg: 'var(--c-muted)' },
   ready:  { label: 'Ready to buy',    bg: 'color-mix(in srgb, var(--c-grow) 20%, transparent)', fg: 'var(--c-grow)' },
   saving: { label: 'Saving',          bg: 'var(--c-raised)', fg: 'var(--c-muted)' },
   late:   { label: 'Behind schedule', bg: 'color-mix(in srgb, var(--c-warn) 20%, transparent)', fg: 'var(--c-warn)' },
@@ -184,7 +185,8 @@ const CHIP = {
 const openTransaction = inject('openTransaction')
 const budget = useBudgetStore()
 const goals = useGoalsStore()
-const progress = useGoalProgress()
+const allProgress = useGoalProgress()
+const progress = computed(() => allProgress.value.filter((g) => g.status !== 'bought')) // bought ones are in the Achieved tab
 const editing = ref(null)
 const editingDebt = ref(null)
 const txs = useTransactionsStore()
@@ -193,14 +195,14 @@ const fixing = ref(false)
 
 const savingsPots = computed(() => budget.potsWithBalance.filter((p) => p.kind !== 'debt'))
 const openDebts = ref({})
-/** A debt is a pot of kind "debt": target = owed when tracking began, moves in = payments, moves out = new borrowing. */
-const debtRows = computed(() => budget.potsWithBalance.filter((p) => p.kind === 'debt').map((d) => {
-  const history = txs.sorted.filter((t) => t.kind === 'move' && t.pot_id === d.id)
-  const paid = history.reduce((s, t) => s + (t.amount > 0 ? t.amount : 0), 0)
-  const borrowed = history.reduce((s, t) => s + (t.amount < 0 ? -t.amount : 0), 0)
-  const total = (d.target || 0) + borrowed
-  return { ...d, history, paid, borrowed, total, owed: Math.max(0, Math.round((total - paid) * 100) / 100) }
-}))
+const debts = useDebts()
+const debtRows = computed(() => debts.value.filter((d) => !d.clearedOn))
+const clearedCount = computed(() => debts.value.length - debtRows.value.length)
+const tab = ref('active')
+const tabs = computed(() => {
+  const done = goals.bought.length + clearedCount.value
+  return [{ label: 'Active', value: 'active' }, { label: done ? `Achieved (${done})` : 'Achieved', value: 'achieved' }]
+})
 const totalOwed = computed(() => debtRows.value.reduce((s, d) => s + d.owed, 0))
 function potCaption(p) {
   if (p.kind === 'bill') return p.target > 0 && p.balance >= p.target ? 'Fully paid' : `${fmt(p.balance)} paid of ${fmt(p.target)}`
@@ -234,9 +236,9 @@ async function fixOldFuliza() {
 }
 
 const summary = computed(() => {
-  const open = progress.value.filter((g) => g.status !== 'bought')
+  const open = progress.value
   const left = open.reduce((s, g) => s + g.cost - g.share, 0)
-  return open.length ? `${open.length} to go · ${kes(left)} still to save` : 'Everything on the list is bought.'
+  return open.length ? `${open.length} to go · ${kes(left)} still to save` : goals.bought.length ? 'Everything on the list is bought.' : 'Nothing on the list yet.'
 })
 
 function move(pot, direction) {
@@ -244,6 +246,11 @@ function move(pot, direction) {
 }
 
 async function undoBuy(goal) {
-  await goals.undo(goal.id)
+  try {
+    await goals.undo(goal.id)
+    toast.add({ severity: 'success', summary: `${goal.name} is back on your list`, life: 3000 })
+  } catch (e) {
+    toast.add({ severity: 'error', summary: 'Not undone', detail: describeApiError(e), life: 5000 })
+  }
 }
 </script>

@@ -89,7 +89,8 @@ def import_data():
         goal_map[gl["id"]] = goal.id
     for i in backup.get("plan", []):
         item = PlanItem(user_id=uid, month=i["month"], label=i["label"], amount=i.get("amount", 0),
-                        pot_id=pot_map.get(i.get("pot_id")), done=i.get("done", False), position=i.get("position", 0))
+                        pot_id=pot_map.get(i.get("pot_id")), done=i.get("done", False),
+                        paid_elsewhere=i.get("paid_elsewhere", False), position=i.get("position", 0))
         db.session.add(item)
         db.session.flush()
         plan_map[i["id"]] = item.id

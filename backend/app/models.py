@@ -159,11 +159,13 @@ class PlanItem(db.Model):
     amount = db.Column(db.Float, default=0)
     pot_id = db.Column(db.Integer, db.ForeignKey("pots.id", ondelete="SET NULL"), nullable=True)
     done = db.Column(db.Boolean, default=False)
+    paid_elsewhere = db.Column(db.Boolean, default=False)  # done, but the money was logged another way: no move
     position = db.Column(db.Integer, default=0)
 
     def to_dict(self):
         return {"id": self.id, "month": self.month, "label": self.label, "amount": self.amount,
-                "pot_id": self.pot_id, "done": self.done, "position": self.position}
+                "pot_id": self.pot_id, "done": self.done, "paid_elsewhere": bool(self.paid_elsewhere),
+                "position": self.position}
 
 
 class Rule(db.Model):

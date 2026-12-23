@@ -51,7 +51,7 @@
               </span>
               <span class="flex-1 min-w-0">
                 <span class="block" :class="{ 'line-through text-[var(--c-faint)]': i.done }">{{ i.label }}</span>
-                <span v-if="i.pot_id" class="block text-[13px] text-[var(--c-faint)]">into {{ budget.potById[i.pot_id]?.name }}</span>
+                <span v-if="i.pot_id" class="block text-[13px] text-[var(--c-faint)]">{{ i.paid_elsewhere ? 'already paid' : 'into' }} {{ i.paid_elsewhere ? '· ' : '' }}{{ budget.potById[i.pot_id]?.name }}</span>
               </span>
               <span v-if="i.amount" class="num font-semibold whitespace-nowrap">{{ fmt(i.amount) }}</span>
             </button>
@@ -123,7 +123,8 @@ const doneCount = computed(() => items.value.filter((i) => i.done).length)
 const income = computed(() => budget.settings.income)
 const split = computed(() => {
   const fixed = items.value.filter((i) => !i.pot_id).reduce((s, i) => s + i.amount, 0)
-  const saved = items.value.filter((i) => i.pot_id).reduce((s, i) => s + i.amount, 0)
+  const saved = items.value.filter((i) => i.pot_id && !i.paid_elsewhere) // paid from other money: not this month's salary
+   .reduce((s, i) => s + i.amount, 0)
   return [
     { label: 'Fixed costs', amount: fixed, color: '#6f8579' },
     { label: 'Savings & payments', amount: saved, color: 'var(--c-grow)' },

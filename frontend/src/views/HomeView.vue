@@ -41,7 +41,7 @@
         <RouterLink to="/goals" class="text-sm text-[var(--c-accent)]">Goals</RouterLink>
       </div>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <PotCard v-for="p in budget.potsWithBalance" :key="p.id" :pot="p" />
+        <PotCard v-for="p in pots" :key="p.id" :pot="p" />
       </div>
     </section>
 
@@ -97,6 +97,8 @@ const budget = useBudgetStore()
 const txs = useTransactionsStore()
 const alerts = useAlerts()
 const stats = usePayPeriodStats()
+// Cleared debts live in the Achieved tab on Goals
+const pots = computed(() => budget.potsWithBalance.filter((p) => !(p.kind === 'debt' && p.balance > 0 && p.balance >= p.target)))
 
 const paceTone = computed(() => {
   const s = stats.value

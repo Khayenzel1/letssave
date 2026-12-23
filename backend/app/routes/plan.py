@@ -21,10 +21,10 @@ def _pot_ok(pot_id):
 
 
 def _sync_move(item):
-    """A ticked item with a pot has exactly one move into that pot; an unticked one has none."""
+    """A ticked item with a pot has exactly one move into that pot, unless it was paid elsewhere; an unticked one has none."""
     uid = g.current_user.id
     Transaction.query.filter_by(user_id=uid, ref=_ref(item)).delete()
-    if item.done and item.pot_id and item.amount:
+    if item.done and item.pot_id and item.amount and not item.paid_elsewhere:
         today = date.today()
         when = today if today.strftime("%Y-%m") == item.month else date(int(item.month[:4]), int(item.month[5:]), 1)
         db.session.add(Transaction(user_id=uid, date=when, amount=item.amount, kind="move",
@@ -103,6 +103,8 @@ def update_item(item_id):
         if not _pot_ok(data["pot_id"]):
             return error("Unknown pot")
         item.pot_id = data["pot_id"]
+    if "paid_elsewhere" in data and bool(data["paid_elsewhere"]) != bool(item.paid_elsewhere):
+        item.paid_elsewhere = item.done = bool(data["paid_elsewhere"])
     _sync_move(item)
     db.session.commit()
     return success(item.to_dict(), "Item saved")
@@ -139,6 +141,7 @@ def toggle_item(item_id):
     if not item:
         return error("Item not found", 404)
     item.done = not item.done
+    item.paid_elsewhere = False
     _sync_move(item)
     db.session.commit()
     return success(item.to_dict(), "Done" if item.done else "Not done")

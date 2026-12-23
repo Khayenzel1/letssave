@@ -109,7 +109,8 @@ def delete_goal(goal_id):
 @auth_required
 def buy_goal(goal_id):
     """
-    Mark a goal bought: takes the price out of the goals fund.
+    Mark a goal bought. Takes the price out of the goals fund, unless from_fund is false
+    (paid with other money, already logged as spending).
     ---
     tags:
       - Goals
@@ -124,14 +125,14 @@ def buy_goal(goal_id):
     if price is None or price <= 0:
         return error("price must be a positive number")
     when = parse_date(data.get("date")) or date.today()
-    fund = Pot.query.filter_by(user_id=g.current_user.id, is_goals_fund=True).first()
-    if not fund:
-        return error("Set one pot as your goals fund first (Settings)")
-
+    if data.get("from_fund", True):
+        fund = Pot.query.filter_by(user_id=g.current_user.id, is_goals_fund=True).first()
+        if not fund:
+            return error("Set one pot as your goals fund first (Settings)")
+        db.session.add(Transaction(user_id=g.current_user.id, date=when, amount=-price, kind="move",
+                                   pot_id=fund.id, party=goal.name, note=f"Bought: {goal.name}",
+                                   source="goal", ref=_ref(goal)))
     goal.bought_on, goal.price_paid = when, price
-    db.session.add(Transaction(user_id=g.current_user.id, date=when, amount=-price, kind="move",
-                               pot_id=fund.id, party=goal.name, note=f"Bought: {goal.name}",
-                               source="goal", ref=_ref(goal)))
     db.session.commit()
     return success(goal.to_dict(), f"{goal.name} bought")
 
