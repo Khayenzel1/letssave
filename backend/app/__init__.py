@@ -1,3 +1,4 @@
+import os
 from flask import Flask
 from config.settings import Config
 from app.extensions import db, jwt, bcrypt, cors, swagger
@@ -44,7 +45,8 @@ def create_app(config_object=Config):
     @app.get("/api/health")
     def health():
         # Which kind of database is in use (no address or password), to spot a missing DATABASE_URL
-        return {"success": True, "message": "OK", "database": db.engine.dialect.name}
+        return {"success": True, "message": "OK", "database": db.engine.dialect.name,
+                "version": os.getenv("RENDER_GIT_COMMIT", "local")[:7]}
 
     # ── Create DB tables ───────────────────────────────────────────────────────
     with app.app_context():
@@ -58,6 +60,7 @@ def create_app(config_object=Config):
 # to a table after it was first created are added here (both SQLite and Postgres).
 NEW_COLUMNS = {
     "challenges": {"flat": "BOOLEAN DEFAULT FALSE"},
+    "budget_settings": {"salary_day": "INTEGER DEFAULT 25", "pay_dates": "JSON"},
 }
 
 

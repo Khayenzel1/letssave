@@ -29,6 +29,10 @@
           <input id="set-alert-pct" v-model="money.alert_pct" class="field num" inputmode="numeric">
         </label>
         <label class="block">
+          <span class="label">Usual payday (day of the month)</span>
+          <input id="set-salary-day" v-model="money.salary_day" class="field num" inputmode="numeric">
+        </label>
+        <label class="block">
           <span class="label">Payday checklist due by day</span>
           <input id="set-payday" v-model="money.payday_day" class="field num" inputmode="numeric">
         </label>
@@ -184,7 +188,8 @@ const fail = (e) => toast.add({ severity: 'error', summary: 'Not saved', detail:
 async function saveMoney() {
   busy.value = 'money'
   try {
-    await budget.saveSettings({ ...money, income: String(money.income).replace(/,/g, ''), chama_contribution: String(money.chama_contribution).replace(/,/g, '') })
+    const { pay_dates, ...rest } = money // real paydays are set on the Budget page
+    await budget.saveSettings({ ...rest, income: String(money.income).replace(/,/g, ''), chama_contribution: String(money.chama_contribution).replace(/,/g, '') })
     ok('Settings saved')
   } catch (e) { fail(e) } finally { busy.value = null }
 }

@@ -66,7 +66,8 @@ export const toneVar = (tone) => `var(--c-${tone})`
 
 /**
  * Spending numbers for a week, a month or everything.
- * period: { mode: 'week' | 'month' | 'all', month: 'YYYY-MM', week: 'YYYY-MM-DD' (a Monday) }
+ * period: { mode: 'week' | 'month' | 'range' | 'all', month: 'YYYY-MM', week: 'YYYY-MM-DD' (a Monday),
+ *           from, to: 'YYYY-MM-DD' (range only), scale: months' worth of budget (range only, optional) }
  * Limits are monthly, so they are scaled to the period: a week gets 7/30 of them,
  * "all" gets one month's worth for every month the records cover.
  */
@@ -89,6 +90,12 @@ export function usePeriodStats(period) {
             scale = 1
             const days = daysInMonth(p.month)
             elapsed = today < from ? 0 : today > to ? 1 : +today.slice(8) / days
+        } else if (p.mode === 'range') {
+            from = p.from
+            to = p.to
+            const days = daysBetween(from, to) + 1
+            scale = p.scale ?? days / 30.44
+            elapsed = today < from ? 0 : today > to ? 1 : (daysBetween(from, today) + 1) / days
         } else {
             const dates = txs.items.map((t) => t.date).sort()
             from = dates[0] || today

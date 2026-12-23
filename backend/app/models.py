@@ -41,6 +41,8 @@ class BudgetSettings(db.Model):
     alert_pct = db.Column(db.Integer, default=80)        # warn when a category reaches this %
     payday_day = db.Column(db.Integer, default=5)        # payday checklist due by this day
     pace_alerts = db.Column(db.Boolean, default=True)
+    salary_day = db.Column(db.Integer, default=25)       # usual payday, starts each pay period
+    pay_dates = db.Column(db.JSON, default=dict)         # real paydays: {"2026-12": "2026-12-22"}
 
     def to_dict(self):
         return {
@@ -52,6 +54,8 @@ class BudgetSettings(db.Model):
             "alert_pct": self.alert_pct,
             "payday_day": self.payday_day,
             "pace_alerts": self.pace_alerts,
+            "salary_day": self.salary_day or 25,
+            "pay_dates": self.pay_dates or {},
         }
 
 

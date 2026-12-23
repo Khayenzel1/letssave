@@ -59,3 +59,10 @@ export function weekStart(iso = todayISO()) {
 export const weekLabel = (start) => `${dayLabel(start)} – ${dayLabel(addDays(start, 6))}`
 export const daysBetween = (a, b) =>
     Math.round((new Date(b.slice(0, 4), b.slice(5, 7) - 1, b.slice(8, 10)) - new Date(a.slice(0, 4), a.slice(5, 7) - 1, a.slice(8, 10))) / 86400000)
+
+/** Payday of a month: the real date if one was set, else the usual day (the last day in shorter months). */
+export const payDate = (month, settings) =>
+    settings.pay_dates?.[month] || `${month}-${pad(Math.min(settings.salary_day || 25, daysInMonth(month)))}`
+/** The month whose payday started the pay period that a date falls in. */
+export const payMonthOf = (iso, settings) =>
+    iso >= payDate(iso.slice(0, 7), settings) ? iso.slice(0, 7) : addMonths(iso.slice(0, 7), -1)

@@ -42,6 +42,7 @@ def export_data():
         "goals": rows(Goal),
         "plan": rows(PlanItem),
         "rules": rows(Rule),
+        "challenges": rows(Challenge),
         "transactions": rows(Transaction),
     })
 
@@ -93,6 +94,15 @@ def import_data():
         db.session.flush()
         plan_map[i["id"]] = item.id
 
+    challenge_map = {}
+    for c in backup.get("challenges", []):
+        ch = Challenge(user_id=uid, name=c["name"], start_date=parse_date(c["start_date"]), step=c["step"],
+                       weeks=c["weeks"], reverse=c.get("reverse", False), flat=c.get("flat", False),
+                       pot_id=pot_map.get(c.get("pot_id")))
+        db.session.add(ch)
+        db.session.flush()
+        challenge_map[str(c["id"])] = ch.id
+
     def remap_target(target):
         if target.startswith("c:"):
             new = cat_map.get(int(target[2:]))
@@ -113,6 +123,9 @@ def import_data():
             return f"plan:{plan_map.get(int(ref[5:]), ref[5:])}"
         if ref and ref.startswith("goal:"):
             return f"goal:{goal_map.get(int(ref[5:]), ref[5:])}"
+        if ref and ref.startswith("wk-"):  # wk-<challenge id>-<week>
+            _, cid, week = ref.split("-")
+            return f"wk-{challenge_map.get(cid, cid)}-{week}"
         return ref
 
     for t in backup.get("transactions", []):
