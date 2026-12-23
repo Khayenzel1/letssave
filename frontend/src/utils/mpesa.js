@@ -4,8 +4,9 @@
  *
  * Every parser returns rows shaped like:
  *   { ref, date: 'YYYY-MM-DD', party, amount (positive), kind: 'expense' | 'income', raw }
+ * `fee` is set when `amount` includes a transaction cost; `bank` marks a bank's own message.
  */
-import { todayISO } from './format'
+import { daysInMonth, todayISO } from './format'
 
 const pad = (n) => String(n).padStart(2, '0')
 const num = (s) => parseFloat(String(s ?? '').replace(/[^\d.-]/g, '')) || 0
@@ -57,6 +58,7 @@ function mergeSameReceipt(rows) {
         const parent = main.get(r.ref)
         if (isFee(r) && r.kind === 'expense' && parent && parent !== r && parent.kind === 'expense') {
             parent.amount = Math.round((parent.amount + r.amount) * 100) / 100
+            parent.fee = Math.round(((parent.fee || 0) + r.amount) * 100) / 100
             continue
         }
         const n = (seen.get(r.ref) || 0) + 1
@@ -89,10 +91,33 @@ function normDate(s) {
 }
 
 /**
- * Pasted M-Pesa SMS messages, one or many. Each starts with a 10-character code then "Confirmed".
+ * M-Pesa codes start with their date: year (U = 2026), month (A = Jan), day (1-9, then A = 10).
+ * Returns null when that isn't a real date up to today.
  */
-export function parseSms(text) {
+export function dateFromCode(code) {
+    const c = String(code || '').toUpperCase()
+    if (!/^[A-Z][A-L][1-9A-V]/.test(c)) return null
+    const nth = (ch) => ch.charCodeAt(0) - 64
+    const day = /\d/.test(c[2]) ? +c[2] : nth(c[2]) + 9
+    const date = `${2005 + nth(c[0])}-${pad(nth(c[1]))}-${pad(day)}`
+    return day <= daysInMonth(date.slice(0, 7)) && date <= todayISO() ? date : null
+}
+
+/** "Bank to M-PESA transfer of KES 2,900.00 to 2547… - JOHN DOE successfully processed. … M-PESA Ref ID: ULN…" */
+const BANK_TRANSFER = /Bank to M-?PESA transfer of (?:KES|Ksh)\s?([\d,]+(?:\.\d+)?) to (\d{9,12})(?:\s*-\s*(.+?))?\s+(?:was |has been )?successfully processed\.?(?:\s*Transaction Ref(?:erence)? ID:?\s*([A-Z0-9]+)\.?)?(?:\s*M-?PESA Ref(?:erence)? ID:?\s*([A-Z0-9]{10})\b\.?)?/gi
+
+/**
+ * Pasted messages, one or many: M-Pesa SMS (a 10-character code then "Confirmed")
+ * and the bank's own bank to M-PESA transfer messages.
+ */
+export function parseSms(input) {
     const out = []
+    // Bank messages are taken out first, so their words can't be mistaken for part of an M-Pesa one
+    const text = String(input).replace(/\s+/g, ' ').replace(BANK_TRANSFER, (raw, amount, phone, name, bankRef, code) => {
+        const ref = (code || bankRef || hashRef(raw)).toUpperCase()
+        out.push({ ref, date: dateFromCode(code) || todayISO(), party: name?.trim() || phone, amount: num(amount), kind: 'expense', raw: raw.slice(0, 200), bank: true })
+        return ' '
+    })
     const re = /\b([A-Z0-9]{10})\s+[Cc]onfirmed/g
     const starts = []
     let m
@@ -129,9 +154,10 @@ export function parseSms(text) {
 
         // The fee is real spending: fold it into the payment it came with
         const fee = seg.match(/Transaction cost,?\s*Ksh\s?([\d,]+\.\d+)/i)
-        if (kind === 'expense' && fee) amount += num(fee[1])
+        const cost = kind === 'expense' && fee ? num(fee[1]) : 0
+        amount += cost
 
-        out.push({ ref, date, party: (party || 'M-Pesa').trim(), amount: Math.round(amount * 100) / 100, kind, raw: seg.slice(0, 200) })
+        out.push({ ref, date, party: (party || 'M-Pesa').trim(), amount: Math.round(amount * 100) / 100, kind, raw: seg.slice(0, 200), ...(cost && { fee: cost }) })
     })
     return out
 }

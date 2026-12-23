@@ -19,6 +19,7 @@
       <template v-if="tab === 'sms'">
         <p class="text-sm text-[var(--c-muted)]">
           Open your messages, select the M-Pesa texts (long-press, select all), copy, and paste them here. Any number at once.
+          Your bank's "Bank to M-PESA transfer" messages work too.
         </p>
         <textarea id="import-sms" v-model="smsText" class="field min-h-[180px] font-mono text-sm"
                   placeholder="QJK7ABC123 Confirmed. Ksh350.00 paid to BOLT KENYA. on 6/1/27 at 8:15 PM…" />
@@ -72,6 +73,10 @@
         {{ loanCount }} loans add to what you owe, {{ repayCount }} repayments bring it down.
       </p>
 
+      <p v-if="rows.some((r) => r.bank)" class="text-sm text-[var(--c-muted)] px-3 mb-2">
+        Sent money from the bank to your own M-Pesa? Untick it: it's still your money, not spending.
+      </p>
+
       <ul class="flex flex-col">
         <li v-for="r in shownRows.slice(first, first + pageRows)" :key="r.ref"
             class="grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,220px)] gap-x-3 gap-y-2 items-center px-3 py-3 border-t border-[var(--c-border-soft)]"
@@ -84,7 +89,7 @@
                 {{ r.kind === 'income' ? '+' : '−' }}{{ fmt(r.amount) }}
               </span>
             </span>
-            <span class="block text-[13px] text-[var(--c-faint)]">{{ dayLabel(r.date) }} · {{ r.ref }}<template v-if="r.dup"> · already saved</template><template v-if="r.fuliza === 'loan'"> · Fuliza loan</template><template v-if="r.fuliza === 'repay'"> · Fuliza repayment</template></span>
+            <span class="block text-[13px] text-[var(--c-faint)]">{{ dayLabel(r.date) }} · {{ r.ref }}<template v-if="r.bank"> · from the bank</template><template v-if="r.fee"> · {{ splitsFee(r) ? `${fmt(r.fee)} fee logged separately` : `includes ${fmt(r.fee)} fee` }}</template><template v-if="r.dup"> · already saved</template><template v-if="r.fuliza === 'loan'"> · Fuliza loan</template><template v-if="r.fuliza === 'repay'"> · Fuliza repayment</template></span>
           </label>
           <select :id="`import-target-${r.ref}`" v-model="r.target" class="field col-span-2 sm:col-span-1 !min-h-[40px] !py-2"
                   :class="{ '!border-[var(--c-warn)]': r.on && !r.target }" :aria-label="`Category for ${r.party}`">
@@ -243,12 +248,21 @@ async function sortWithAi() {
   }
 }
 
+/** A fee isn't saved and doesn't pay off a debt, so for pots it becomes its own spending row. */
+const splitsFee = (r) => !!r.fee && r.kind === 'expense' && r.target.startsWith('p:')
+
+function feePayload(r) {
+  const charges = budget.categories.find((c) => /charge/i.test(c.name))
+  return { ref: `${r.ref}-FEE`, date: r.date, party: 'M-Pesa fee', note: r.party.slice(0, 200), source: source.value,
+           kind: 'expense', amount: r.fee, category_id: charges?.id ?? null, learn: false }
+}
+
 function toPayload(r) {
   const base = { ref: r.ref, date: r.date, party: r.party, source: source.value, learn: learn.value }
   if (r.target === 'income') return { ...base, kind: 'income', amount: r.amount }
   if (r.target.startsWith('p:')) {
     // Money sent from M-Pesa into a pot goes in; money coming back out of it to M-Pesa comes out
-    return { ...base, kind: 'move', pot_id: +r.target.slice(2), amount: r.kind === 'income' ? -r.amount : r.amount }
+    return { ...base, kind: 'move', pot_id: +r.target.slice(2), amount: r.kind === 'income' ? -r.amount : Math.round((r.amount - (r.fee || 0)) * 100) / 100 }
   }
   if (r.kind === 'income') return { ...base, kind: 'income', amount: r.amount }
   return { ...base, kind: 'expense', amount: r.amount, category_id: r.target ? +r.target.slice(2) : null, learn: learn.value && !!r.target }
@@ -262,7 +276,9 @@ async function save() {
       const pot = await budget.addPot({ name: 'Fuliza', kind: 'debt', target: 0 })
       for (const r of rows.value) if (r.target === NEW_FULIZA) r.target = `p:${pot.id}`
     }
-    const result = await txs.bulkImport(selected.value.map(toPayload), (done, all) => {
+    const result = await txs.bulkImport(selected.value.flatMap((r) =>
+      // An already saved row is skipped by the server, so its fee must be too
+      (splitsFee(r) && !r.dup ? [toPayload(r), feePayload(r)] : [toPayload(r)])), (done, all) => {
       progress.value = `${done} of ${all}`
     })
     await budget.loadAll() // pot balances (Fuliza, savings) changed
