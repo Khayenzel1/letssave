@@ -1,9 +1,9 @@
 import { computed } from 'vue'
 import { useBudgetStore } from '@/stores/budget'
 import { usePlanStore } from '@/stores/plan'
-import { useMonthStats } from '@/composables/useMonthStats'
+import { usePayPeriodStats } from '@/composables/useMonthStats'
 import { useGoalProgress } from '@/composables/useGoalProgress'
-import { kes, monthShort, thisMonth, todayISO, pct } from '@/utils/format'
+import { kes, dayLabel, monthShort, thisMonth, todayISO, pct } from '@/utils/format'
 
 const ORDER = { over: 0, warn: 1, info: 2 }
 
@@ -15,7 +15,7 @@ export function useAlerts() {
     const budget = useBudgetStore()
     const plan = usePlanStore()
     const month = thisMonth()
-    const stats = useMonthStats(month)
+    const stats = usePayPeriodStats() // spending alerts run payday to payday
     const goals = useGoalProgress()
 
     return computed(() => {
@@ -31,20 +31,20 @@ export function useAlerts() {
                     detail: `${kes(spent)} spent of ${kes(c.monthly_limit)}.`, to: '/budget' })
             } else if (c.monthly_limit > 0 && spent >= (c.monthly_limit * s.alert_pct) / 100) {
                 out.push({ level: 'warn', title: `${c.name} is at ${pct(spent, c.monthly_limit)}%`,
-                    detail: `${kes(c.monthly_limit - spent)} left for the rest of ${monthShort(month)}.`, to: '/budget' })
+                    detail: `${kes(c.monthly_limit - spent)} left until payday on ${dayLabel(st.nextPayday)}.`, to: '/budget' })
             } else if (!c.monthly_limit && spent > 0) {
                 out.push({ level: 'warn', title: `Unplanned spending: ${c.name}`,
-                    detail: `${kes(spent)} this month with no budget for it.`, to: '/budget' })
+                    detail: `${kes(spent)} since payday with no budget for it.`, to: '/budget' })
             }
         }
 
-        if (s.pace_alerts && st.budget > 0 && st.spentShare > st.monthShare + 0.1 && st.spentShare <= 1) {
-            out.push({ level: 'warn', title: 'Spending is running ahead of the month',
-                detail: `${pct(st.variable, st.budget)}% of the budget is gone and only ${Math.round(st.monthShare * 100)}% of ${monthShort(month)} has passed.`,
+        if (s.pace_alerts && st.budget > 0 && st.spentShare > st.share + 0.1 && st.spentShare <= 1) {
+            out.push({ level: 'warn', title: 'Spending is running ahead',
+                detail: `${pct(st.variable, st.budget)}% of the budget is gone and only ${st.day} of ${st.days} days have passed. Next payday is ${dayLabel(st.nextPayday)}.`,
                 to: '/' })
         }
         if (st.budget > 0 && st.variable > st.budget) {
-            out.push({ level: 'over', title: 'Over this month\'s spending budget',
+            out.push({ level: 'over', title: 'Over the spending budget for this pay period',
                 detail: `${kes(st.variable - st.budget)} more than planned.`, to: '/budget' })
         }
 

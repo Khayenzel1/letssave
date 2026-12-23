@@ -2,13 +2,13 @@
   <div class="flex flex-col gap-6">
     <!-- Left to spend -->
     <section class="card !p-6 md:!p-8 bg-[linear-gradient(160deg,#173326,#13201a_60%)]">
-      <p class="text-[var(--c-muted)]">Left to spend in {{ monthShort(month) }}</p>
+      <p class="text-[var(--c-muted)]">Left to spend until payday, {{ dayLabel(stats.nextPayday) }}</p>
       <p class="num font-bold leading-[1.05] mt-1 text-[44px] md:text-[56px]"
          :class="stats.left < 0 ? 'text-[var(--c-over)]' : 'text-[var(--c-text)]'">
         {{ stats.left < 0 ? '−' : '' }}{{ kes(Math.abs(stats.left)) }}
       </p>
       <div class="mt-5">
-        <ProgressBar :value="stats.spentShare" :tone="paceTone" :height="12" :marker="stats.monthShare" />
+        <ProgressBar :value="stats.spentShare" :tone="paceTone" :height="12" :marker="stats.share" />
         <div class="flex flex-wrap justify-between gap-2 mt-2 text-sm text-[var(--c-muted)]">
           <span><span class="num text-[var(--c-text)]">{{ fmt(stats.variable) }}</span> of {{ fmt(stats.budget) }} spent</span>
           <span>Day {{ stats.day }} of {{ stats.days }} · {{ paceText }}</span>
@@ -83,12 +83,12 @@ import { computed, inject } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useBudgetStore } from '@/stores/budget'
 import { useTransactionsStore } from '@/stores/transactions'
-import { useMonthStats, limitTone } from '@/composables/useMonthStats'
+import { usePayPeriodStats, limitTone } from '@/composables/useMonthStats'
 import { useAlerts } from '@/composables/useAlerts'
 import ProgressBar from '@/components/common/ProgressBar.vue'
 import PotCard from '@/components/goals/PotCard.vue'
 import TransactionRow from '@/components/transactions/TransactionRow.vue'
-import { fmt, kes, monthShort, thisMonth } from '@/utils/format'
+import { fmt, kes, dayLabel } from '@/utils/format'
 
 const COLORS = { over: 'var(--c-over)', warn: 'var(--c-warn)', info: 'var(--c-accent)' }
 
@@ -96,18 +96,17 @@ const openTransaction = inject('openTransaction')
 const budget = useBudgetStore()
 const txs = useTransactionsStore()
 const alerts = useAlerts()
-const month = thisMonth()
-const stats = useMonthStats(month)
+const stats = usePayPeriodStats()
 
 const paceTone = computed(() => {
   const s = stats.value
   if (s.spentShare > 1) return 'over'
-  if (s.spentShare > s.monthShare + 0.1) return 'warn'
+  if (s.spentShare > s.share + 0.1) return 'warn'
   return 'grow'
 })
 const paceText = computed(() => {
   const s = stats.value
-  const diff = Math.round((s.spentShare - s.monthShare) * 100)
+  const diff = Math.round((s.spentShare - s.share) * 100)
   if (!s.budget) return ''
   if (diff > 10) return `${diff}% ahead of pace`
   if (diff < -10) return `${-diff}% under pace`

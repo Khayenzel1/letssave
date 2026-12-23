@@ -38,7 +38,7 @@
         </label>
         <label class="flex items-center gap-3 sm:col-span-2 text-sm">
           <input id="set-pace" v-model="money.pace_alerts" type="checkbox" class="w-5 h-5 accent-[var(--c-grow)]">
-          Warn me when spending runs ahead of the month
+          Warn me when spending runs ahead of my pay period
         </label>
         <div class="sm:col-span-2"><button class="btn btn-primary" type="submit" :disabled="busy === 'money'"><i class="pi pi-check" /> Save</button></div>
       </form>

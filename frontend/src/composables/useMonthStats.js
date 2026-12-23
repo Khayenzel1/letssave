@@ -1,7 +1,7 @@
 import { computed, unref } from 'vue'
 import { useBudgetStore } from '@/stores/budget'
 import { useTransactionsStore } from '@/stores/transactions'
-import { daysInMonth, thisMonth, todayISO, addDays, weekStart, daysBetween } from '@/utils/format'
+import { daysInMonth, thisMonth, todayISO, addDays, addMonths, daysBetween, payDate, payMonthOf } from '@/utils/format'
 
 /**
  * Spending numbers for one month. `month` may be a ref or a plain 'YYYY-MM'.
@@ -130,5 +130,26 @@ export function usePeriodStats(period) {
             elapsed,
             spentShare: budgetTotal > 0 ? variable / budgetTotal : 0,
         }
+    })
+}
+
+/**
+ * Spending numbers for the current pay period (one payday to the day before the next),
+ * plus `nextPayday`, `day` of `days`, and `share` (how much of the period has gone).
+ */
+export function usePayPeriodStats() {
+    const budget = useBudgetStore()
+    const period = computed(() => {
+        const settings = budget.settings || {}
+        const month = payMonthOf(todayISO(), settings)
+        const nextPayday = payDate(addMonths(month, 1), settings)
+        return { mode: 'range', from: payDate(month, settings), to: addDays(nextPayday, -1), scale: 1, nextPayday }
+    })
+    const stats = usePeriodStats(period)
+    return computed(() => {
+        const { from, nextPayday } = period.value
+        const day = daysBetween(from, todayISO()) + 1
+        const days = daysBetween(from, nextPayday)
+        return { ...stats.value, nextPayday, day, days, share: day / days }
     })
 }

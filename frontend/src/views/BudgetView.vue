@@ -145,7 +145,7 @@ const MODES = [
 // The last period used is remembered on this device
 const MODE_KEY = 'letssave.budgetPeriod'
 const lastMode = localStorage.getItem(MODE_KEY)
-const mode = ref(MODES.some((m) => m.value === lastMode) ? lastMode : 'month')
+const mode = ref(MODES.some((m) => m.value === lastMode) ? lastMode : 'payday')
 watch(mode, (m) => localStorage.setItem(MODE_KEY, m))
 const week = ref(weekStart())
 // Switching to Week opens the current week, or the first week of the month being viewed
