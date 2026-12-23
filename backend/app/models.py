@@ -13,6 +13,7 @@ class User(db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
+    token_version = db.Column(db.Integer, default=0)  # goes up on a reset, which ends older sign-ins
     created_at = db.Column(db.DateTime, default=_now)
 
     settings = db.relationship("BudgetSettings", backref="owner", uselist=False, cascade="all, delete-orphan")
@@ -23,10 +24,23 @@ class User(db.Model):
     plan_items = db.relationship("PlanItem", backref="owner", lazy=True, cascade="all, delete-orphan")
     rules = db.relationship("Rule", backref="owner", lazy=True, cascade="all, delete-orphan")
     challenges = db.relationship("Challenge", backref="owner", lazy=True, cascade="all, delete-orphan")
+    password_resets = db.relationship("PasswordReset", backref="owner", lazy=True, cascade="all, delete-orphan")
 
     def to_dict(self):
         return {"id": self.id, "email": self.email, "username": self.username,
                 "configured": self.settings is not None}
+
+
+class PasswordReset(db.Model):
+    """One emailed reset link. Only a hash of its token is kept. Times are UTC."""
+    __tablename__ = "password_resets"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    token_hash = db.Column(db.String(64), unique=True, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    used = db.Column(db.Boolean, default=False, nullable=False)
 
 
 class BudgetSettings(db.Model):

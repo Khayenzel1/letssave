@@ -46,12 +46,16 @@ def create_app(config_object=Config):
     def health():
         # Which kind of database is in use (no address or password), to spot a missing DATABASE_URL
         return {"success": True, "message": "OK", "database": db.engine.dialect.name,
-                "version": os.getenv("RENDER_GIT_COMMIT", "local")[:7]}
+                "version": os.getenv("RENDER_GIT_COMMIT", "local")[:7],
+                "email": app.extensions.get("mail_status", "off")}
 
     # ── Create DB tables ───────────────────────────────────────────────────────
     with app.app_context():
         db.create_all()
         _add_missing_columns()
+
+    from app.utils import mailer
+    mailer.check(app)
 
     return app
 
@@ -59,6 +63,7 @@ def create_app(config_object=Config):
 # create_all() makes new tables but never changes existing ones, so columns added
 # to a table after it was first created are added here (both SQLite and Postgres).
 NEW_COLUMNS = {
+    "users": {"token_version": "INTEGER DEFAULT 0"},
     "challenges": {"flat": "BOOLEAN DEFAULT FALSE"},
     "plan_items": {"paid_elsewhere": "BOOLEAN DEFAULT FALSE"},
     "budget_settings": {"salary_day": "INTEGER DEFAULT 25", "pay_dates": "JSON"},

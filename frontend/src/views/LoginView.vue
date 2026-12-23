@@ -3,6 +3,9 @@
     <p v-if="route.query.expired && !message" class="text-sm mb-4 p-3 rounded-xl bg-[var(--c-raised)] text-[var(--c-warn)]">
       You were signed out. Sign in again to carry on.
     </p>
+    <p v-if="route.query.reset && !message" class="text-sm mb-4 p-3 rounded-xl bg-[var(--c-raised)] text-[var(--c-accent)]">
+      Password changed. Sign in with the new one.
+    </p>
     <form class="flex flex-col gap-4" @submit.prevent="submit">
       <label class="block">
         <span class="label">Email</span>
@@ -12,6 +15,7 @@
         <span class="label">Password</span>
         <PasswordInput id="login-password" v-model="password" autocomplete="current-password" required />
       </label>
+      <RouterLink :to="{ name: 'ForgotPassword', state: { email } }" class="self-end text-sm text-[var(--c-accent)] font-semibold">Forgot password?</RouterLink>
       <p v-if="message" class="text-sm text-[var(--c-over)]">{{ message }}</p>
       <button type="submit" class="btn btn-primary w-full" :disabled="authStore.loading">
         <i :class="authStore.loading ? 'pi pi-spin pi-spinner' : 'pi pi-sign-in'" /> Sign in

@@ -23,4 +23,8 @@ services:
         value: https://khayenzel1.github.io
       - key: ANTHROPIC_API_KEY
         sync: false
+      - key: BREVO_API_KEY  # "Forgot password?" emails
+        sync: false
+      - key: MAIL_FROM  # a sender verified in Brevo
+        sync: false
 

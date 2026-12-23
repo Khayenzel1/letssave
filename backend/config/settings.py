@@ -32,6 +32,13 @@ class Config:
     ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
     ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5")
 
+    # Optional: turns on "Forgot password?" emails, sent through Brevo.
+    BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+    MAIL_FROM = os.getenv("MAIL_FROM", "").strip()
+    # Where the link in the email points
+    APP_URL = (os.getenv("APP_URL", "").strip()
+               or ("https://khayenzel1.github.io/letssave" if os.getenv("RENDER") else "http://localhost:3000")).rstrip("/")
+
     SWAGGER = {
         "title": "LetsSave API",
         "uiversion": 3,

@@ -1,6 +1,6 @@
 from functools import wraps
 from flask import jsonify, request, g
-from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity
+from flask_jwt_extended import verify_jwt_in_request, get_jwt, get_jwt_identity
 from app.extensions import db
 from app.models import User
 
@@ -16,6 +16,8 @@ def auth_required(fn):
             return jsonify({"success": False, "error": "Unauthorized", "detail": str(e)}), 401
         if not user:
             return jsonify({"success": False, "error": "User not found"}), 401
+        if get_jwt().get("ver", 0) != (user.token_version or 0):
+            return jsonify({"success": False, "error": "Signed out by a password reset"}), 401
         g.current_user = user
         return fn(*args, **kwargs)
     return wrapper
