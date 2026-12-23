@@ -3,6 +3,7 @@ from flask import Flask
 from config.settings import Config
 from app.extensions import db, jwt, bcrypt, cors, swagger
 from app.middleware.auth import register_middleware
+from app.utils import mailer
 
 
 def create_app(config_object=Config):
@@ -47,15 +48,12 @@ def create_app(config_object=Config):
         # Which kind of database is in use (no address or password), to spot a missing DATABASE_URL
         return {"success": True, "message": "OK", "database": db.engine.dialect.name,
                 "version": os.getenv("RENDER_GIT_COMMIT", "local")[:7],
-                "email": app.extensions.get("mail_status", "off")}
+                "email": mailer.status(app)}
 
     # ── Create DB tables ───────────────────────────────────────────────────────
     with app.app_context():
         db.create_all()
         _add_missing_columns()
-
-    from app.utils import mailer
-    mailer.check(app)
 
     return app
 

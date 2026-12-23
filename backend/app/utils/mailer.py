@@ -44,14 +44,15 @@ def send(to, subject, html, text):
         "to": [{"email": to}], "subject": subject, "htmlContent": html, "textContent": text})
 
 
-def check(app):
+def status(app):
     """
-    A small read when the server starts. It shows in /api/health whether the key works, and
-    keeps the key in use: Brevo expires keys after 90 days without a call.
+    For /api/health: off, checking, ok or error. The first call makes a small read from Brevo,
+    which shows whether the key works and keeps it in use (keys expire after 90 days without a
+    call). Not done at startup: a thread started there doesn't survive the web server's fork.
     """
-    with app.app_context():
-        if not is_on():
-            app.extensions["mail_status"] = "off"
-            return
-    app.extensions["mail_status"] = "checking"
-    _in_background(app, app.config["BREVO_API_KEY"], "GET", "/smtp/statistics/aggregatedReport?days=1")
+    if not is_on():
+        return "off"
+    if "mail_status" not in app.extensions:
+        app.extensions["mail_status"] = "checking"
+        _in_background(app, app.config["BREVO_API_KEY"], "GET", "/smtp/statistics/aggregatedReport?days=1")
+    return app.extensions["mail_status"]
