@@ -46,6 +46,8 @@ export const register       = (userData)    => api.post('/auth/register', userDa
 export const getCurrentUser = ()            => api.get('/auth/me')
 export const updateProfile  = (data)        => api.put('/auth/me', data)
 export const changePassword = (data)        => api.post('/auth/change-password', data)
+export const confirmEmail   = (token)       => api.post('/auth/confirm-email', { token })
+export const resendConfirmation = (email)   => api.post('/auth/resend-confirmation', { email })
 export const forgotPassword = (email)       => api.post('/auth/forgot-password', { email })
 export const resetPassword  = (data)        => api.post('/auth/reset-password', data)
 export const deleteAccount  = (password)    => api.delete('/auth/me', { data: { password } })

@@ -23,7 +23,7 @@ export const useAuthStore = defineStore('auth', () => {
             setSession(res.data.data.token, res.data.data.user)
             return { success: true }
         } catch (e) {
-            return { success: false, message: describeApiError(e) }
+            return { success: false, message: describeApiError(e), unconfirmed: e.response?.data?.detail === 'unconfirmed' }
         } finally {
             loading.value = false
         }
@@ -33,6 +33,8 @@ export const useAuthStore = defineStore('auth', () => {
         loading.value = true
         try {
             const res = await apiRegister({ username, email, password })
+            // No sign-in yet: the emailed link has to be opened first
+            if (res.data.data.confirm) return { success: true, confirm: true }
             setSession(res.data.data.token, res.data.data.user)
             return { success: true }
         } catch (e) {

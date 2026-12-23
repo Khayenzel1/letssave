@@ -15,6 +15,12 @@ const routes = [
         meta: { requiresAuth: false }
     },
     {
+        path: '/confirm-email',
+        name: 'ConfirmEmail',
+        component: () => import('@/views/ConfirmEmailView.vue'),
+        meta: { requiresAuth: false }
+    },
+    {
         path: '/forgot-password',
         name: 'ForgotPassword',
         component: () => import('@/views/ForgotPasswordView.vue'),

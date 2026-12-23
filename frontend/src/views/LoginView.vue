@@ -17,6 +17,7 @@
       </label>
       <RouterLink :to="{ name: 'ForgotPassword', state: { email } }" class="self-end text-sm text-[var(--c-accent)] font-semibold">Forgot password?</RouterLink>
       <p v-if="message" class="text-sm text-[var(--c-over)]">{{ message }}</p>
+      <ResendConfirmation v-if="unconfirmed" :email="unconfirmed" />
       <button type="submit" class="btn btn-primary w-full" :disabled="authStore.loading">
         <i :class="authStore.loading ? 'pi pi-spin pi-spinner' : 'pi pi-sign-in'" /> Sign in
       </button>
@@ -35,6 +36,7 @@ import PasswordInput from '@/components/common/PasswordInput.vue'
 import { ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import ResendConfirmation from '@/components/common/ResendConfirmation.vue'
 import AuthShell from '@/components/common/AuthShell.vue'
 
 const authStore = useAuthStore()
@@ -44,14 +46,19 @@ const email = ref('')
 const password = ref('')
 const message = ref('')
 const slow = ref(false)
+const unconfirmed = ref('')  // the email that still needs confirming
 
 async function submit() {
   message.value = ''
+  unconfirmed.value = ''
   const timer = setTimeout(() => { slow.value = true }, 4000)
   const res = await authStore.login(email.value.trim(), password.value)
   clearTimeout(timer)
   slow.value = false
   if (res.success) router.push('/')
-  else message.value = res.message
+  else {
+    message.value = res.message
+    if (res.unconfirmed) unconfirmed.value = email.value.trim()
+  }
 }
 </script>

@@ -83,7 +83,7 @@ If you use a different domain for the frontend, update `CORS_ORIGINS` on Render 
 | `CORS_ORIGINS` | backend | `*` (comma-separated list) |
 | `ANTHROPIC_API_KEY` | backend | empty, so AI is off |
 | `ANTHROPIC_MODEL` | backend | `claude-opus-5-5` |
-| `BREVO_API_KEY`, `MAIL_FROM` | backend | empty, so "Forgot password?" emails are off |
+| `BREVO_API_KEY`, `MAIL_FROM` | backend | empty, so "Forgot password?" and sign-up confirmation emails are off |
 | `APP_URL` | backend | the live site on Render, `http://localhost:3000` locally |
 | `VITE_API_BASE_URL` | frontend build | `http://127.0.0.1:5000/api` |
 | `VITE_BASE` | frontend build | `/` (`/letssave/` on Pages) |

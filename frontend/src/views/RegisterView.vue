@@ -1,6 +1,14 @@
 <template>
-  <AuthShell title="Create your account" subtitle="Your budget is private to you. Each person signs up with their own account.">
-    <form class="flex flex-col gap-4" @submit.prevent="submit">
+  <AuthShell
+    :title="sentTo ? 'Check your email' : 'Create your account'"
+    :subtitle="sentTo ? 'One last step before you start.' : 'Your budget is private to you. Each person signs up with their own account.'"
+  >
+    <div v-if="sentTo" class="flex flex-col gap-4 text-sm">
+      <p>We sent a link to <strong class="break-all">{{ sentTo }}</strong>. Open it to confirm your email, then sign in. It works for 24 hours.</p>
+      <p class="text-[var(--c-muted)]">Nothing after a few minutes? Look in your spam folder.</p>
+      <ResendConfirmation :email="sentTo" />
+    </div>
+    <form v-else class="flex flex-col gap-4" @submit.prevent="submit">
       <label class="block">
         <span class="label">Name</span>
         <input id="register-username" v-model="username" class="field" autocomplete="nickname" maxlength="80" required>
@@ -29,6 +37,7 @@ import PasswordInput from '@/components/common/PasswordInput.vue'
 import { ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import ResendConfirmation from '@/components/common/ResendConfirmation.vue'
 import AuthShell from '@/components/common/AuthShell.vue'
 
 const authStore = useAuthStore()
@@ -37,11 +46,13 @@ const username = ref('')
 const email = ref('')
 const password = ref('')
 const message = ref('')
+const sentTo = ref('')
 
 async function submit() {
   message.value = ''
   const res = await authStore.register(username.value.trim(), email.value.trim(), password.value)
-  if (res.success) router.push('/setup')
+  if (res.confirm) sentTo.value = email.value.trim()
+  else if (res.success) router.push('/setup')
   else message.value = res.message
 }
 </script>

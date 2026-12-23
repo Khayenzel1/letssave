@@ -13,6 +13,7 @@ class User(db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
+    email_confirmed = db.Column(db.Boolean, default=True)  # False until a new account opens its link
     token_version = db.Column(db.Integer, default=0)  # goes up on a reset, which ends older sign-ins
     created_at = db.Column(db.DateTime, default=_now)
 
@@ -32,11 +33,12 @@ class User(db.Model):
 
 
 class PasswordReset(db.Model):
-    """One emailed reset link. Only a hash of its token is kept. Times are UTC."""
+    """One emailed link, to reset a password or confirm an email. Only a hash of its token is kept. Times are UTC."""
     __tablename__ = "password_resets"
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    kind = db.Column(db.String(10), default="reset")  # reset | confirm
     token_hash = db.Column(db.String(64), unique=True, nullable=False)
     created_at = db.Column(db.DateTime, nullable=False)
     expires_at = db.Column(db.DateTime, nullable=False)
